@@ -267,6 +267,14 @@
   .update-card h2{margin:0;font-size:1.35rem;line-height:1.4}
   .update-card p{margin:0;color:var(--muted);line-height:1.6;white-space:pre-line}
   .update-card .btn{min-height:62px;font-size:1.15rem;font-weight:800;border-radius:16px}
+  .rk-field-error{outline:3px solid #ff4757 !important;outline-offset:2px;box-shadow:0 0 0 5px rgba(255,71,87,.22) !important}
+  #rkPlat{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  #rkPlat button{min-height:50px}
+  .rk-live-panel{border:1.5px solid rgba(79,140,255,.55);border-radius:16px;padding:14px;background:rgba(79,140,255,.08);margin-bottom:14px}
+  .rk-live-checklist{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.28);font-size:.92rem;line-height:1.65}
+  details.rk-advanced{margin-top:14px;border:1px dashed var(--line);border-radius:14px;padding:12px}
+  details.rk-advanced>summary{cursor:pointer;font-weight:800;min-height:44px}
+  details:not([open])>*:not(summary){display:none !important}
 </style>
 </head>
 <body>
@@ -275,7 +283,7 @@
     <span class="brand"><span class="rk">Rk</span> YtLive</span>
     <span class="lite-badge">LITE</span>
     <span class="sub" data-i18n="tagline">ওয়েবসাইট ভার্সন — সহজে লাইভ করুন</span>
-    <span class="ver-tag">v2.1.0</span>
+    <span class="ver-tag">v2.1.1</span>
     <span class="spacer"></span>
     <span class="seg lang-seg" role="group" aria-label="Language">
       <button type="button" id="langBn" class="active">বাংলা</button>
@@ -383,6 +391,23 @@
 
       <div class="step">
         <div class="step-head"><span class="step-num">4</span><h2 data-i18n="step4">শুরু করুন</h2></div>
+        <div class="rk-live-panel" id="rkLivePanel">
+          <h3 style="margin:0 0 6px">📡 কোথায় লাইভ যাবে?</h3>
+          <p class="hint" style="margin:0 0 10px">শুধু platform বাছুন আর stream key বসান — <strong>WHIP link লাগবে না।</strong> সরাসরি YouTube/Facebook/TikTok live Android app থেকে যাবে; website-এ Record ফ্রি চলবে।</p>
+          <div class="seg" role="group" aria-label="Live platform" id="rkPlat">
+            <button type="button" data-plat="youtube" class="active">▶️ YouTube</button>
+            <button type="button" data-plat="facebook">📘 Facebook</button>
+            <button type="button" data-plat="tiktok">🎵 TikTok</button>
+          </div>
+          <label class="field" id="rkServerField" style="margin-top:10px" hidden><span>TikTok RTMP Server URL</span>
+            <input type="text" id="rkServer" autocomplete="off" spellcheck="false" placeholder="rtmp://…">
+          </label>
+          <label class="field" style="margin-top:10px"><span>Stream Key (গোপন — কাউকে দেবেন না)</span>
+            <input type="password" id="rkStreamKey" autocomplete="off" spellcheck="false" placeholder="stream key বসান">
+          </label>
+          <div class="rk-live-checklist" id="rkLiveChecklist">লাইভের আগে: ① Screen/Camera চালু করুন ② platform বাছুন ③ stream key বসান ④ GO LIVE চাপুন।</div>
+          <p class="status-mini" id="rkLiveStatus" role="status" aria-live="polite"></p>
+        </div>
         <div class="go-grid">
           <button type="button" class="btn primary big-btn" id="goLiveBtn">🔴 GO LIVE</button>
           <button type="button" class="btn go big-btn" id="goRecBtn">● Record</button>
@@ -461,6 +486,9 @@
           <span class="small muted" id="resLabel">1280×720</span>
         </div>
         <hr class="divider">
+        <details class="rk-advanced" id="whipAdvanced">
+          <summary>⚙ Advanced (ঐচ্ছিক) — WHIP relay</summary>
+          <p class="hint">YouTube / Facebook / TikTok live-এর জন্য WHIP লাগবে না। শুধু WHIP relay ব্যবহার করলেই এখানে URL বসান।</p>
         <h3 style="margin-top:0" data-i18n="whipTitle">WHIP লাইভ</h3>
         <label class="field"><span data-i18n="whipUrl">WHIP এন্ডপয়েন্ট URL</span>
           <input type="url" id="whipUrl" placeholder="https://…/whip/…" autocomplete="off" spellcheck="false">
@@ -473,6 +501,7 @@
         </label>
         <p class="warn-line" data-i18n="tokenWarn">⚠ টোকেন/স্ট্রিম কি কাউকে দেবেন না — এটা চ্যানেলের পাসওয়ার্ডের মতো। টোকেন এই পেজে সেভ হয় না।</p>
         <p class="hint" data-i18n="rtmpNote">ওয়েবসাইট থেকে লাইভ WHIP relay দিয়ে যাবে। YouTube/Facebook-এ সরাসরি RTMP লাইভ Full App-এ পাবেন।</p>
+        </details>
         <hr class="divider">
         <button type="button" class="btn ghost block" id="stopAllBtn" data-i18n="stopAll">সব বন্ধ করুন</button>
       </div>
@@ -568,7 +597,7 @@
     </section>
 
     <details class="panel" id="supportPanel">
-      <summary>💬 <span data-i18n="supportTitle">সাপোর্ট ও রিভিউ</span> <span class="ver-tag">Lite v2.1.0</span></summary>
+      <summary>💬 <span data-i18n="supportTitle">সাপোর্ট ও রিভিউ</span> <span class="ver-tag">Lite v2.1.1</span></summary>
       <div class="panel-body sup-body">
         <p class="hint" style="margin:0" data-i18n="supportNote">সমস্যা হলে বা মতামত থাকলে জানান — WhatsApp-এ সরাসরি মালিকের কাছে যাবে।</p>
         <a class="btn go block" id="waGroupBtn" href="https://whatsapp.com/channel/0029Vb9VPlgFy72KE4akRX3m" target="_blank" rel="noopener">💬 WhatsApp Support Group-এ যোগ দিন</a>
@@ -582,13 +611,13 @@
         <a class="btn amber block" id="sendReviewBtn" href="#" target="_blank" rel="noopener">⭐ WhatsApp-এ রিভিউ পাঠান</a>
         <h3 data-i18n="groupTitle">👥 সাপোর্ট গ্রুপ</h3>
         <a class="btn block" href="https://www.facebook.com/groups/1718737036472490" target="_blank" rel="noopener">👥 Rk YtLive Support গ্রুপে যোগ দিন</a>
-        <a class="btn block" href="https://github.com/rakibwork21-collab/rk-ytlive/issues" target="_blank" rel="noopener">🐙 GitHub-এ সমস্যা জানান (Issues)</a>
+        <a class="btn block" href="https://github.com/rakibwork21-collab/Rk-YtLive/issues" target="_blank" rel="noopener">🐙 GitHub-এ সমস্যা জানান (Issues)</a>
       </div>
     </details>
   </div>
 
   <a class="btn go block" href="https://whatsapp.com/channel/0029Vb9VPlgFy72KE4akRX3m" target="_blank" rel="noopener" style="margin-top:22px;min-height:54px;font-weight:800;font-size:1.02rem">💬 WhatsApp Support Group-এ যোগ দিন</a>
-  <p class="footer-credit">© Rk YtLive Lite <span id="appVersionFooter">v2.1.0</span> — সব অধিকার সংরক্ষিত</p>
+  <p class="footer-credit">© Rk YtLive Lite <span id="appVersionFooter">v2.1.1</span> — সব অধিকার সংরক্ষিত</p>
 </div>
 
 <video class="hidden-src" id="screenVideo" playsinline muted></video>
@@ -608,7 +637,7 @@ var $ = function(id){ return document.getElementById(id); };
      {"version":"2.1.0","minVersion":"2.1.0","message":"নতুন আপডেট"}
    version = newest (banner if newer); minVersion = oldest allowed
    (below this the page locks until the user updates). */
-var APP_VERSION = "2.1.0";
+var APP_VERSION = "2.1.1";
 var APP_DOWNLOAD_URL = "https://rakibwork21-collab.github.io/Rk-YtLive/Rk-YtLive.apk";
 var SUPPORT_GROUP_URL = "https://www.facebook.com/groups/1718737036472490";
 var WHATSAPP_CHANNEL_URL = "https://whatsapp.com/channel/0029Vb9VPlgFy72KE4akRX3m";
@@ -642,7 +671,7 @@ var I18N = {
   lowPower:["Low-power (ফোন ঠান্ডা থাকবে)","Low-power (keeps the phone cool)"],
   audio:["অডিও","Audio"], mic:["মাইক্রোফোন","Microphone"],
   screenAudio:["স্ক্রিনের শব্দ","Screen audio"], volume:["ভলিউম","Volume"],
-  settings:["সেটিংস — আকার ও WHIP লাইভ","Settings — size & WHIP live"],
+  settings:["সেটিংস — আকার ও Advanced","Settings — size & Advanced"],
   aspect:["আকার","Size"], quality:["কোয়ালিটি","Quality"],
   whipTitle:["WHIP লাইভ","WHIP live"], whipUrl:["WHIP এন্ডপয়েন্ট URL","WHIP endpoint URL"],
   whipToken:["Bearer টোকেন","Bearer token"],
@@ -967,6 +996,7 @@ function startScreen(){
       });
     });
     connectScreenNode();
+    rkMarkChosen("🖥️ Screen");
     setScene("screen");
     msg("স্ক্রিন চালু ✓","Screen on ✓","ok");
   }).catch(function(e){
@@ -1003,6 +1033,7 @@ function startCamera(){
     stream.getVideoTracks().forEach(function(t){
       t.addEventListener("ended", function(){ stopCamera(); });
     });
+    rkMarkChosen("📷 Camera");
     setScene("camera");
     msg("ক্যামেরা চালু ✓","Camera on ✓","ok");
   }).catch(function(e){
@@ -1042,9 +1073,11 @@ function resumeFromPause(){
 }
 $("resumeBtn").addEventListener("click", resumeFromPause);
 $("scene-screen").addEventListener("click", function(){
+  rkMarkChosen("🖥️ Screen");
   if(screenStream) setScene("screen"); else startScreen();
 });
 $("scene-camera").addEventListener("click", function(){
+  rkMarkChosen("📷 Camera");
   if(camStream) setScene("camera"); else startCamera();
 });
 $("scene-brb").addEventListener("click", function(){
@@ -1210,7 +1243,101 @@ function draw(now){
   $("micMeter").style.width = Math.round(meterLevel(micAnalyser) * 100) + "%";
   $("screenMeter").style.width = Math.round(meterLevel(screenAnalyser) * 100) + "%";
 }
-/* ---------- output: Record + GO LIVE (WHIP) ---------- */
+
+/* ---------- live-flow validation (v2.1.1) ----------
+   GO LIVE/Record never start with nothing: a source must be explicitly
+   chosen and actually running. Primary path is platform + stream key;
+   WHIP is advanced/optional and never required when a key is given.
+   Browsers cannot send RTMP, so a valid key here guides to the Android
+   app instead of showing a fake LIVE state. */
+var rkSourceChosen = false, rkChosenLabel = "";
+function rkMarkChosen(label){ rkSourceChosen = true; rkChosenLabel = label || ""; rkUpdateChecklist(); }
+function rkTrackLive(stream){
+  return !!(stream && stream.getVideoTracks && stream.getVideoTracks().some(function(t){ return t.readyState === "live"; }));
+}
+function rkSceneReady(){
+  if(!rkSourceChosen)
+    return { ok:false, why:"আগে কী লাইভ করবেন বাছুন — উপরে Screen বা Camera-তে চাপ দিয়ে চালু করুন।" };
+  if(scene === "screen"){
+    if(rkTrackLive(screenStream)) return { ok:true };
+    return { ok:false, why:"Screen চালু হয়নি — আগে ‘স্ক্রিন / গেম’ বাটনে চাপ দিয়ে screen share অনুমতি দিন।" };
+  }
+  if(scene === "camera"){
+    if(rkTrackLive(camStream)) return { ok:true };
+    return { ok:false, why:"Camera চালু হয়নি — আগে Camera বাটনে চাপ দিয়ে ক্যামেরা অনুমতি দিন।" };
+  }
+  return { ok:false, why:"বিরতি scene দিয়ে লাইভ শুরু করা যাবে না — আগে Screen বা Camera চালু করুন।" };
+}
+function rkPlatform(){
+  var b = document.querySelector("#rkPlat button.active");
+  return b ? b.getAttribute("data-plat") : "";
+}
+function rkHighlight(el, bad){
+  if(!el) return;
+  el.classList.toggle("rk-field-error", !!bad);
+  if(bad){
+    el.scrollIntoView({ behavior:"smooth", block:"center" });
+    try{ el.focus({ preventScroll:true }); }catch(e){ try{ el.focus(); }catch(e2){} }
+    setTimeout(function(){ el.classList.remove("rk-field-error"); }, 6000);
+  }
+}
+function rkValidateKey(){
+  var plat = rkPlatform();
+  if(!plat){
+    msg("আগে platform বাছুন — YouTube, Facebook বা TikTok।","Choose a platform first — YouTube, Facebook or TikTok.","err");
+    rkHighlight($("rkPlat"), true); return null;
+  }
+  if(plat === "tiktok" && !/^rtmps?:\/\/.+/i.test(($("rkServer").value || "").trim())){
+    msg("TikTok-এর RTMP Server URL বসান, তারপর stream key দিন।","Add the TikTok RTMP server URL, then the stream key.","err");
+    rkHighlight($("rkServer"), true); return null;
+  }
+  var keyEl = $("rkStreamKey"), key = keyEl.value.trim();
+  if(!key){
+    msg("আগে stream key বসান — YouTube Studio / Facebook Live থেকে key কপি করে এখানে বসান। WHIP link লাগবে না।",
+        "Add your stream key first. No WHIP link is needed.","err");
+    rkHighlight(keyEl, true); return null;
+  }
+  if(key.length < 10 || /\s/.test(key)){
+    msg("Stream key ঠিক মনে হচ্ছে না — পুরো key-টা আবার কপি করে বসান।",
+        "That stream key looks incomplete — paste the full key again.","err");
+    rkHighlight(keyEl, true); return null;
+  }
+  keyEl.value = key;
+  return { plat:plat, key:key };
+}
+function rkUpdateChecklist(){
+  var el = $("rkLiveChecklist"); if(!el) return;
+  var ready = rkSceneReady();
+  var hasKey = $("rkStreamKey").value.trim().length >= 10;
+  el.textContent =
+    (ready.ok ? "✅" : "①") + " Source: " + (rkChosenLabel || "এখনো চালু হয়নি") + "  " +
+    (rkPlatform() ? "✅" : "②") + " Platform: " + ({youtube:"YouTube",facebook:"Facebook",tiktok:"TikTok"}[rkPlatform()] || "বাছুন") + "  " +
+    (hasKey ? "✅" : "③") + " Stream key: " + (hasKey ? "বসানো আছে" : "বসান") + "  → ④ GO LIVE";
+}
+window.RkLiveFlow = {
+  sceneReady: rkSceneReady, validateKey: rkValidateKey, updateChecklist: rkUpdateChecklist,
+  state: function(){ return { chosen:rkSourceChosen, scene:scene, whipLive:!!whipLive, recording:!!recording }; }
+};
+/* platform/key UI wiring */
+(function(){
+  var seg = $("rkPlat");
+  function sync(){
+    var plat = rkPlatform() || "youtube";
+    $("rkServerField").hidden = plat !== "tiktok";
+    rkUpdateChecklist();
+  }
+  if(seg) seg.querySelectorAll("button").forEach(function(b){
+    b.addEventListener("click", function(){
+      seg.querySelectorAll("button").forEach(function(x){ x.classList.toggle("active", x === b); });
+      sync();
+    });
+  });
+  $("rkStreamKey").addEventListener("input", rkUpdateChecklist);
+  $("rkServer").addEventListener("input", rkUpdateChecklist);
+  sync();
+})();
+
+/* ---------- output: Record + GO LIVE ---------- */
 function buildOutputStream(){
   if(!ensureAudio()) return null;
   if(!canvas.captureStream){
@@ -1299,7 +1426,13 @@ function stopRecord(){
   if(recorder && recorder.state !== "inactive") recorder.stop();
 }
 $("goRecBtn").addEventListener("click", function(){
-  if(recording) stopRecord(); else startRecord();
+  if(recording){ stopRecord(); return; }
+  var ready = rkSceneReady();
+  if(!ready.ok){
+    msg("Record শুরু হয়নি — " + ready.why, "Recording did not start — choose and start Screen or Camera first.","err");
+    rkUpdateChecklist(); return;
+  }
+  startRecord();
 });
 
 /* WHIP live with auto-reconnect */
@@ -1353,8 +1486,9 @@ function connectWhip(isRetry){
   var url = $("whipUrl").value.trim(), token = $("whipToken").value.trim();
   if(!url){
     $("settingsPanel").open = true;
-    msg("লাইভ পাঠাতে WHIP এন্ডপয়েন্ট URL লাগবে — সেটিংসে বসান। URL ছাড়া Record চলবে।",
-        "A WHIP endpoint URL is needed to go live — add it in Settings. Record works without it.","warn");
+    var adv = $("whipAdvanced"); if(adv) adv.open = true;
+    msg("Advanced WHIP relay-র জন্য URL লাগবে। YouTube/Facebook live-এ WHIP লাগবে না — উপরে platform + stream key বসান।",
+        "A WHIP URL is only for the advanced relay. YouTube/Facebook live needs only platform + stream key above.","warn");
     $("whipUrl").focus();
     $("whipUrl").scrollIntoView({ behavior:"smooth", block:"center" });
     return;
@@ -1445,8 +1579,27 @@ function stopWhip(announce){
 }
 $("goLiveBtn").addEventListener("click", function(){
   if(whipLive || whipReconnectTimer){ stopWhip(true); return; }
-  whipManualStop = false; whipRetries = 0;
-  connectWhip(false);
+  var ready = rkSceneReady();
+  if(!ready.ok){
+    msg("লাইভ শুরু হয়নি — " + ready.why,
+        "Live did not start — choose and start Screen or Camera first.","err");
+    rkUpdateChecklist();
+    return;
+  }
+  if($("whipUrl").value.trim()){
+    /* Advanced WHIP relay path (only when user filled it in). */
+    whipManualStop = false; whipRetries = 0;
+    connectWhip(false);
+    return;
+  }
+  var cfg = rkValidateKey();
+  if(!cfg) return; /* nothing started: no LIVE badge, no timer */
+  $("rkLiveStatus").textContent =
+    "✅ সব ঠিক আছে — এখন Rk YtLive Android app খুলে একই platform বেছে এই stream key বসিয়ে GO LIVE চাপুন। Website থেকে সরাসরি RTMP live হয় না, তাই এখানে মিথ্যা LIVE দেখানো হচ্ছে না।";
+  msg("✅ Platform ও stream key ঠিক আছে। সরাসরি live Android app থেকে যাবে — app download করে একই key বসিয়ে GO LIVE চাপুন। WHIP link লাগবে না।",
+      "Platform and stream key look good. Direct live runs from the Android app — install it, paste the same key and press GO LIVE. No WHIP link needed.","warn");
+  var appPanel = $("appPanel");
+  if(appPanel) setTimeout(function(){ appPanel.scrollIntoView({ behavior:"smooth", block:"start" }); }, 600);
 });
 
 /* ---------- wake lock (long live) ---------- */
