@@ -3,7 +3,7 @@
 Bengali OBS-style live studio in the browser — phone, laptop, PC, Mac, iPhone.
 বাংলা OBS-ধাঁচের লাইভ স্টুডিও — ফোন, ল্যাপটপ, PC, Mac, iPhone-এর browser-এ চলে।
 
-**Live app:** https://rakibwork21-collab.github.io/rk-ytlive/
+**Live app:** https://rakibwork21-collab.github.io/Rk-YtLive/
 
 ## Free / ফ্রি
 - Screen/Game live, Camera, Mic on/off (mic off = only screen sound)
