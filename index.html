@@ -452,7 +452,7 @@
   <header class="brand-row" aria-label="Rk YtLive">
     <span class="brand"><span class="rk">Rk</span> YtLive</span>
     <span class="sub">লাইভ স্টুডিও — সহজে লাইভ করুন</span>
-    <span class="prem-tag free">v1.0.2</span>
+    <span class="prem-tag free">v1.0.3</span>
   </header>
   <section class="panel auto-panel" aria-label="অটো সেটআপ">
     <h2><span class="step-num">1</span> চ্যানেল লিংক দিন — সব অটো বসবে</h2>
@@ -1164,7 +1164,8 @@
       </section>
     </div>
   </div>
-  <p class="footer-credit">© Rk YtLive <span id="appVersionFooter">v1.0.2</span> — সব অধিকার সংরক্ষিত</p>
+  <a class="btn go block" id="waChannelFooterBtn" href="https://whatsapp.com/channel/0029Vb9VPlgFy72KE4akRX3m" target="_blank" rel="noopener" style="margin-top:22px;min-height:54px;font-weight:800;font-size:1.02rem">💬 WhatsApp Support Group-এ যোগ দিন</a>
+  <p class="footer-credit">© Rk YtLive <span id="appVersionFooter">v1.0.3</span> — সব অধিকার সংরক্ষিত</p>
 </div>
 
 <div id="wizardOverlay" hidden role="dialog" aria-modal="true" aria-label="সেটআপ">
@@ -1221,8 +1222,9 @@ var $ = function(id){ return document.getElementById(id); };
      {"version":"1.1.0","minVersion":"1.1.0","message":"নতুন ফিচার এসেছে"}
    version  = newest version (banner if newer than the app)
    minVersion = oldest allowed (below this the app locks until update) */
-var APP_VERSION = "1.0.2";
+var APP_VERSION = "1.0.3";
 var SUPPORT_GROUP_URL = "https://www.facebook.com/groups/1718737036472490";   /* Rk YtLive Support (public Facebook group, owner's personal ID) */
+var WHATSAPP_CHANNEL_URL = "https://whatsapp.com/channel/0029Vb9VPlgFy72KE4akRX3m";   /* WhatsApp Support Group (owner-provided link) */
 var GITHUB_ISSUES_URL = "https://github.com/rakibwork21-collab/rk-ytlive/issues";
 var canvas = $("program"), ctx2d = canvas.getContext("2d");
 
@@ -7667,6 +7669,13 @@ function buildSupportPanel(){
     "সমস্যা হলে বা মতামত থাকলে জানান — WhatsApp-এ সরাসরি মালিকের কাছে যাবে। " +
     "আপনার ডিভাইস কোড: " + premState.deviceCode + " • ভার্সন v" + APP_VERSION));
 
+  if(WHATSAPP_CHANNEL_URL){
+    var waGroup = premEl("a", "btn go block", "💬 WhatsApp Support Group-এ যোগ দিন");
+    waGroup.href = WHATSAPP_CHANNEL_URL; waGroup.target = "_blank"; waGroup.rel = "noopener";
+    waGroup.style.fontSize = "1.05rem";
+    body.appendChild(waGroup);
+  }
+
   var waSupport = premEl("a", "btn go block",
     "💬 WhatsApp সাপোর্ট (" + PREMIUM_CONFIG.whatsapp + ")");
   waSupport.target = "_blank"; waSupport.rel = "noopener";
@@ -7812,6 +7821,7 @@ buildSupportPanel();
   });
 })();
 if($("appVersionFooter")) $("appVersionFooter").textContent = "v" + APP_VERSION;
+if($("waChannelFooterBtn") && WHATSAPP_CHANNEL_URL) $("waChannelFooterBtn").href = WHATSAPP_CHANNEL_URL;
 checkForUpdate();
 setInterval(checkForUpdate, 30 * 60 * 1000);
 (function(){
