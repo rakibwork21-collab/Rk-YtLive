@@ -452,7 +452,7 @@
   <header class="brand-row" aria-label="Rk YtLive">
     <span class="brand"><span class="rk">Rk</span> YtLive</span>
     <span class="sub">লাইভ স্টুডিও — সহজে লাইভ করুন</span>
-    <span class="prem-tag free">v1.0.0</span>
+    <span class="prem-tag free">v1.0.1</span>
   </header>
   <section class="panel auto-panel" aria-label="অটো সেটআপ">
     <h2><span class="step-num">1</span> চ্যানেল লিংক দিন — সব অটো বসবে</h2>
@@ -1164,7 +1164,7 @@
       </section>
     </div>
   </div>
-  <p class="footer-credit">© Rk YtLive <span id="appVersionFooter">v1.0.0</span> — সব অধিকার সংরক্ষিত</p>
+  <p class="footer-credit">© Rk YtLive <span id="appVersionFooter">v1.0.1</span> — সব অধিকার সংরক্ষিত</p>
 </div>
 
 <div id="wizardOverlay" hidden role="dialog" aria-modal="true" aria-label="সেটআপ">
@@ -1221,9 +1221,9 @@ var $ = function(id){ return document.getElementById(id); };
      {"version":"1.1.0","minVersion":"1.1.0","message":"নতুন ফিচার এসেছে"}
    version  = newest version (banner if newer than the app)
    minVersion = oldest allowed (below this the app locks until update) */
-var APP_VERSION = "1.0.0";
-var SUPPORT_GROUP_URL = "";   /* OWNER: সাপোর্ট গ্রুপের invite লিংক বসান */
-var GITHUB_ISSUES_URL = "";   /* OWNER: GitHub Issues লিংক বসান */
+var APP_VERSION = "1.0.1";
+var SUPPORT_GROUP_URL = "https://www.facebook.com/groups/1696086052210925";   /* Rk YtLive Support (public Facebook group) */
+var GITHUB_ISSUES_URL = "https://github.com/rakibwork21-collab/rk-ytlive/issues";
 var canvas = $("program"), ctx2d = canvas.getContext("2d");
 
 /* ---------- English-only live output ----------
@@ -7756,9 +7756,12 @@ function buildSupportPanel(){
   paintStars(); refreshReviewLink();
   body.appendChild(sendReview);
 
-  /* support group + GitHub issues (owner pastes links in config) */
+  /* support group + GitHub issues */
+  body.appendChild(premEl("h3", "", "👥 সাপোর্ট গ্রুপ"));
+  body.appendChild(premEl("p", "small muted",
+    "Rk YtLive Support গ্রুপে যোগ দিন — আপনার সমস্যা জানান আর রিভিউ দিন, সবাই দেখতে পাবে।"));
   if(SUPPORT_GROUP_URL){
-    var grp = premEl("a", "btn block", "👥 সাপোর্ট গ্রুপে যোগ দিন");
+    var grp = premEl("a", "btn block", "👥 Rk YtLive Support গ্রুপে যোগ দিন");
     grp.href = SUPPORT_GROUP_URL; grp.target = "_blank"; grp.rel = "noopener";
     body.appendChild(grp);
   } else {
