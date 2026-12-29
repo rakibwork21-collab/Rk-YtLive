@@ -208,7 +208,38 @@
   .cmp td.app-only{color:#ffd75e;font-weight:700}
   @media(max-width:480px){.cmp{font-size:.86rem}.cmp th,.cmp td{padding:8px 5px}}
   .app-cta{min-height:64px;font-size:1.12rem;font-weight:800;border-radius:16px;width:100%}
-  .soon-note{text-align:center;color:#ffc65c;font-weight:700;margin:9px 0 0;font-size:.94rem}
+  .app-banner{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 14px;
+    border:1.5px solid rgba(255,176,32,.6);border-radius:16px;padding:11px 14px;font-weight:700;
+    background:linear-gradient(120deg,rgba(255,176,32,.16),rgba(244,63,78,.12));color:var(--text);text-decoration:none}
+  .app-banner .grow{flex:1;min-width:min(100%,230px);line-height:1.45}
+  .app-banner .see{flex:none;background:linear-gradient(135deg,#ffc65c,#f59e0b);color:#3a2400;
+    font-weight:800;padding:8px 16px;border-radius:999px}
+  #appPanel{scroll-margin-top:12px}
+  .mkt-intro{margin:0 0 14px;color:var(--muted);line-height:1.6}
+  .benefit-grid{display:grid;grid-template-columns:1fr;gap:10px;margin:0 0 6px}
+  @media(min-width:560px){.benefit-grid{grid-template-columns:1fr 1fr}}
+  @media(min-width:900px){.benefit-grid{grid-template-columns:1fr 1fr 1fr}}
+  .benefit{display:flex;gap:11px;align-items:flex-start;background:rgba(0,0,0,.28);
+    border:1px solid var(--line);border-radius:14px;padding:13px}
+  .benefit h3{margin:1px 0 3px;font-size:.99rem;line-height:1.35}
+  .benefit p{margin:0;color:var(--muted);font-size:.88rem;line-height:1.5}
+  .b-ic{flex:none;width:44px;height:44px;border-radius:12px;display:flex;align-items:center;
+    justify-content:center;font-size:1.35rem;background:rgba(79,140,255,.16)}
+  .benefit:nth-child(3n+1) .b-ic{background:rgba(244,63,78,.16)}
+  .benefit:nth-child(3n+2) .b-ic{background:rgba(255,176,32,.16)}
+  .benefit:nth-child(3n) .b-ic{background:rgba(31,214,193,.15)}
+  .sub-head{margin:18px 0 10px;font-size:1.02rem}
+  .price-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}
+  @media(min-width:760px){.price-grid{grid-template-columns:repeat(4,1fr)}}
+  .price-box{background:rgba(0,0,0,.30);border:1px solid var(--line);border-radius:14px;
+    padding:13px 10px;text-align:center;display:grid;gap:2px;align-content:start}
+  .price-box .p-label{font-weight:700;font-size:.9rem;line-height:1.4}
+  .price-box .p-amt{font-size:1.55rem;font-weight:800;color:#ffd75e;line-height:1.2}
+  .price-box .p-sub{color:var(--muted);font-size:.82rem;line-height:1.45}
+  .price-box.bundle{border-color:rgba(255,176,32,.75);background:rgba(255,176,32,.10)}
+  .price-box.free .p-amt{color:#7fe3ae}
+  .buy-note{margin:0 0 14px;line-height:1.6}
+  .honest-note{margin:10px 0 0;color:var(--faint);font-size:.84rem;line-height:1.55;text-align:center}
 
   /* support */
   #supportPanel{border-color:rgba(31,214,193,.45);
@@ -244,13 +275,18 @@
     <span class="brand"><span class="rk">Rk</span> YtLive</span>
     <span class="lite-badge">LITE</span>
     <span class="sub" data-i18n="tagline">ওয়েবসাইট ভার্সন — সহজে লাইভ করুন</span>
-    <span class="ver-tag">v2.0.0</span>
+    <span class="ver-tag">v2.1.0</span>
     <span class="spacer"></span>
     <span class="seg lang-seg" role="group" aria-label="Language">
       <button type="button" id="langBn" class="active">বাংলা</button>
       <button type="button" id="langEn">English</button>
     </span>
   </header>
+
+  <a class="app-banner" href="#appPanel">
+    <span class="grow" data-i18n="appBannerText">📱 Full App-এ 20 Live Game + 100 Puzzle + Long Live FREE — Premium মাত্র ৳70 থেকে</span>
+    <span class="see" data-i18n="appBannerBtn">দেখুন ↓</span>
+  </a>
 
   <div class="layout">
     <div class="monitor" aria-label="প্রোগ্রাম প্রিভিউ">
@@ -445,7 +481,66 @@
     <!-- Full features live only in the Android app. This website build
          contains none of that code, so none of it can be switched on here. -->
     <section class="panel" id="appPanel" aria-label="Full App">
-      <h2>📱 <span data-i18n="cmpTitle">Website Lite vs Android App Full</span></h2>
+      <h2>📱 <span data-i18n="mktTitle">Rk YtLive App ডাউনলোড করলে যা যা পাবেন</span></h2>
+      <p class="mkt-intro" data-i18n="mktIntro">Website Lite-এ basic live সম্পূর্ণ ফ্রি। Android App-এ পাবেন সব advanced feature — যেটা পছন্দ শুধু সেটাই কিনুন, প্রতিটা premium feature ১ বার ফ্রি trial দিয়ে দেখে নিতে পারবেন।</p>
+      <div class="benefit-grid">
+        <article class="benefit"><span class="b-ic" aria-hidden="true">🎮</span><div>
+          <h3 data-i18n="b1t">20টি Live Game</h3>
+          <p data-i18n="b1d">Country Racing, Flag Fighting, Color Racing… — audience comment করে খেলবে</p></div></article>
+        <article class="benefit"><span class="b-ic" aria-hidden="true">🧩</span><div>
+          <h3 data-i18n="b2t">100টি English Puzzle</h3>
+          <p data-i18n="b2d">Live-এ দর্শক ধরে রাখুন, comment বাড়ান</p></div></article>
+        <article class="benefit"><span class="b-ic" aria-hidden="true">⏰</span><div>
+          <h3 data-i18n="b3t">1–12 ঘণ্টা Long Live Auto Playlist</h3>
+          <p data-i18n="b3d">নিজে না থাকলেও live চলতে থাকবে</p></div></article>
+        <article class="benefit"><span class="b-ic" aria-hidden="true">🖼️</span><div>
+          <h3 data-i18n="b4t">Media/Privacy Scene + Pause Show</h3>
+          <p data-i18n="b4d">বিরতিতেও দর্শক থাকবে, বাইরের কাজ কেউ দেখতে পাবে না</p></div></article>
+        <article class="benefit"><span class="b-ic" aria-hidden="true">✨</span><div>
+          <h3 data-i18n="b5t">Overlay/Design Pack</h3>
+          <p data-i18n="b5d">Logo, ticker, banner দিয়ে professional live</p></div></article>
+        <article class="benefit"><span class="b-ic" aria-hidden="true">📈</span><div>
+          <h3 data-i18n="b6t">Poll/Quiz/Alert/Goal</h3>
+          <p data-i18n="b6d">Audience engagement বাড়ানোর সব টুল</p></div></article>
+        <article class="benefit"><span class="b-ic" aria-hidden="true">🔤</span><div>
+          <h3 data-i18n="b7t">Live Captions + SEO</h3>
+          <p data-i18n="b7d">Title, Thumbnail আর SEO auto তৈরি হয়ে যাবে</p></div></article>
+        <article class="benefit"><span class="b-ic" aria-hidden="true">⚡</span><div>
+          <h3 data-i18n="b8t">Ultra-Low Latency</h3>
+          <p data-i18n="b8d">Channel link দিলেই auto setup — live দ্রুত দর্শকের কাছে পৌঁছাবে</p></div></article>
+        <article class="benefit"><span class="b-ic" aria-hidden="true">🔴</span><div>
+          <h3 data-i18n="b9t">Background Live</h3>
+          <p data-i18n="b9d">ফোনে ইনস্টল করা app — অন্য কাজ করলেও live চলবে</p></div></article>
+      </div>
+      <h3 class="sub-head" data-i18n="priceTitle">💰 দাম — যেটা পছন্দ শুধু সেটাই কিনুন</h3>
+      <div class="price-grid">
+        <div class="price-box">
+          <span class="p-label" data-i18n="p1l">প্রতিটা Premium Feature</span>
+          <span class="p-amt">৳70</span>
+          <span class="p-sub" data-i18n="p1s">১ বার ফ্রি trial</span>
+        </div>
+        <div class="price-box bundle">
+          <span class="p-label" data-i18n="p2l">Bundle — সব Feature একসাথে</span>
+          <span class="p-amt">৳399</span>
+          <span class="p-sub" data-i18n="p2s">সব premium একসাথে</span>
+        </div>
+        <div class="price-box">
+          <span class="p-label" data-i18n="p3l">Watermark সরানো</span>
+          <span class="p-amt">৳25</span>
+          <span class="p-sub" data-i18n="p3s">ছোট watermark মুছে ফেলুন</span>
+        </div>
+        <div class="price-box free">
+          <span class="p-label">Long Live</span>
+          <span class="p-amt">FREE</span>
+          <span class="p-sub" data-i18n="p4s">সম্পূর্ণ ফ্রি, আনলিমিটেড</span>
+        </div>
+      </div>
+      <p class="buy-note" data-i18n="buyNote">🛒 কেনা সহজ: bKash/Nagad-এ payment করে WhatsApp-এ আপনার নাম ও feature-এর নাম পাঠান — unlock code পেয়ে যাবেন।</p>
+      <a class="btn amber app-cta" id="appDownloadBtn" href="https://rakibwork21-collab.github.io/Rk-YtLive/Rk-YtLive.apk" target="_blank" rel="noopener" download>📱 <span data-i18n="downloadCta">Rk YtLive App Download করুন (Android APK)</span></a>
+      <a class="btn go block" id="appAskBtn" href="#" target="_blank" rel="noopener"
+         style="margin-top:12px;min-height:56px;font-weight:800">💬 <span data-i18n="buyCta">WhatsApp-এ কিনুন — unlock code নিন</span></a>
+      <p class="honest-note" data-i18n="honestNote">ভিউ বা আয়ের guarantee নেই — সেটা আপনার content-এর ওপর নির্ভর করে। App live-কে professional ও engaging করতে সাহায্য করে।</p>
+      <h3 class="sub-head">🌐📱 <span data-i18n="cmpTitle">Website Lite vs Android App Full</span></h3>
       <table class="cmp">
         <thead>
           <tr>
@@ -470,14 +565,10 @@
           <tr><td data-i18n="cmpWatermark">Watermark সরানো</td><td class="no">—</td><td class="app-only">✓ App</td></tr>
         </tbody>
       </table>
-      <a class="btn amber app-cta" id="appDownloadBtn" href="#" rel="noopener">📱 Full App Download করুন — সব Premium Feature অ্যাপে</a>
-      <p class="soon-note" id="appSoonNote">⏳ শীঘ্রই আসছে — অ্যাপ তৈরি হলেই এখানে Download লিংক পাবেন</p>
-      <a class="btn go block" id="appAskBtn" href="#" target="_blank" rel="noopener"
-         style="margin-top:12px;min-height:56px;font-weight:800">💬 WhatsApp-এ অ্যাপের কথা জিজ্ঞেস করুন</a>
     </section>
 
     <details class="panel" id="supportPanel">
-      <summary>💬 <span data-i18n="supportTitle">সাপোর্ট ও রিভিউ</span> <span class="ver-tag">Lite v2.0.0</span></summary>
+      <summary>💬 <span data-i18n="supportTitle">সাপোর্ট ও রিভিউ</span> <span class="ver-tag">Lite v2.1.0</span></summary>
       <div class="panel-body sup-body">
         <p class="hint" style="margin:0" data-i18n="supportNote">সমস্যা হলে বা মতামত থাকলে জানান — WhatsApp-এ সরাসরি মালিকের কাছে যাবে।</p>
         <a class="btn go block" id="waGroupBtn" href="https://whatsapp.com/channel/0029Vb9VPlgFy72KE4akRX3m" target="_blank" rel="noopener">💬 WhatsApp Support Group-এ যোগ দিন</a>
@@ -497,7 +588,7 @@
   </div>
 
   <a class="btn go block" href="https://whatsapp.com/channel/0029Vb9VPlgFy72KE4akRX3m" target="_blank" rel="noopener" style="margin-top:22px;min-height:54px;font-weight:800;font-size:1.02rem">💬 WhatsApp Support Group-এ যোগ দিন</a>
-  <p class="footer-credit">© Rk YtLive Lite <span id="appVersionFooter">v2.0.0</span> — সব অধিকার সংরক্ষিত</p>
+  <p class="footer-credit">© Rk YtLive Lite <span id="appVersionFooter">v2.1.0</span> — সব অধিকার সংরক্ষিত</p>
 </div>
 
 <video class="hidden-src" id="screenVideo" playsinline muted></video>
@@ -517,8 +608,8 @@ var $ = function(id){ return document.getElementById(id); };
      {"version":"2.1.0","minVersion":"2.1.0","message":"নতুন আপডেট"}
    version = newest (banner if newer); minVersion = oldest allowed
    (below this the page locks until the user updates). */
-var APP_VERSION = "2.0.0";
-var APP_DOWNLOAD_URL = "#";   /* OWNER: put the Android APK download link here when ready */
+var APP_VERSION = "2.1.0";
+var APP_DOWNLOAD_URL = "https://rakibwork21-collab.github.io/Rk-YtLive/Rk-YtLive.apk";
 var SUPPORT_GROUP_URL = "https://www.facebook.com/groups/1718737036472490";
 var WHATSAPP_CHANNEL_URL = "https://whatsapp.com/channel/0029Vb9VPlgFy72KE4akRX3m";
 var OWNER_WHATSAPP = "8801738179460";
@@ -574,6 +665,48 @@ var I18N = {
   cmpCaptions:["Captions, SEO Title/Thumbnail Pack","Captions, SEO Title/Thumbnail Pack"],
   cmpAuto:["Auto Channel Setup + Fast Live","Auto Channel Setup + Fast Live"],
   cmpWatermark:["Watermark সরানো","Watermark removal"],
+  appBannerText:["📱 Full App-এ 20 Live Game + 100 Puzzle + Long Live FREE — Premium মাত্র ৳70 থেকে",
+                 "📱 Full App: 20 Live Games + 100 Puzzles + Long Live FREE — Premium from only ৳70"],
+  appBannerBtn:["দেখুন ↓","See ↓"],
+  mktTitle:["Rk YtLive App ডাউনলোড করলে যা যা পাবেন","What you get with the Rk YtLive App"],
+  mktIntro:["Website Lite-এ basic live সম্পূর্ণ ফ্রি। Android App-এ পাবেন সব advanced feature — যেটা পছন্দ শুধু সেটাই কিনুন, প্রতিটা premium feature ১ বার ফ্রি trial দিয়ে দেখে নিতে পারবেন।",
+            "Basic live on Website Lite is completely free. The Android App has every advanced feature — buy only the one you like, and try each premium feature once for free first."],
+  b1t:["20টি Live Game","20 Live Games"],
+  b1d:["Country Racing, Flag Fighting, Color Racing… — audience comment করে খেলবে",
+       "Country Racing, Flag Fighting, Color Racing… — your audience plays by commenting"],
+  b2t:["100টি English Puzzle","100 English Puzzles"],
+  b2d:["Live-এ দর্শক ধরে রাখুন, comment বাড়ান","Keep viewers watching and grow comments"],
+  b3t:["1–12 ঘণ্টা Long Live Auto Playlist","1–12 hour Long Live Auto Playlist"],
+  b3d:["নিজে না থাকলেও live চলতে থাকবে","The live keeps running even when you are away"],
+  b4t:["Media/Privacy Scene + Pause Show","Media/Privacy Scene + Pause Show"],
+  b4d:["বিরতিতেও দর্শক থাকবে, বাইরের কাজ কেউ দেখতে পাবে না",
+       "Viewers stay during breaks, and nobody sees your other work"],
+  b5t:["Overlay/Design Pack","Overlay/Design Pack"],
+  b5d:["Logo, ticker, banner দিয়ে professional live","A professional live with logo, ticker and banner"],
+  b6t:["Poll/Quiz/Alert/Goal","Poll/Quiz/Alert/Goal"],
+  b6d:["Audience engagement বাড়ানোর সব টুল","Every tool to grow audience engagement"],
+  b7t:["Live Captions + SEO","Live Captions + SEO"],
+  b7d:["Title, Thumbnail আর SEO auto তৈরি হয়ে যাবে","Title, thumbnail and SEO made automatically"],
+  b8t:["Ultra-Low Latency","Ultra-Low Latency"],
+  b8d:["Channel link দিলেই auto setup — live দ্রুত দর্শকের কাছে পৌঁছাবে",
+       "Auto setup from your channel link — live reaches viewers fast"],
+  b9t:["Background Live","Background Live"],
+  b9d:["ফোনে ইনস্টল করা app — অন্য কাজ করলেও live চলবে",
+       "An app installed on your phone — live keeps running while you do other things"],
+  priceTitle:["💰 দাম — যেটা পছন্দ শুধু সেটাই কিনুন","💰 Pricing — buy only what you like"],
+  p1l:["প্রতিটা Premium Feature","Each Premium Feature"],
+  p1s:["১ বার ফ্রি trial","1 free trial"],
+  p2l:["Bundle — সব Feature একসাথে","Bundle — all features together"],
+  p2s:["সব premium একসাথে","Every premium feature together"],
+  p3l:["Watermark সরানো","Watermark removal"],
+  p3s:["ছোট watermark মুছে ফেলুন","Remove the small watermark"],
+  p4s:["সম্পূর্ণ ফ্রি, আনলিমিটেড","Completely free, unlimited"],
+  buyNote:["🛒 কেনা সহজ: bKash/Nagad-এ payment করে WhatsApp-এ আপনার নাম ও feature-এর নাম পাঠান — unlock code পেয়ে যাবেন।",
+           "🛒 Easy to buy: pay by bKash/Nagad, then send your name and the feature name on WhatsApp — you will get your unlock code."],
+  downloadCta:["Rk YtLive App Download করুন (Android APK)","Download the Rk YtLive App (Android APK)"],
+  buyCta:["WhatsApp-এ কিনুন — unlock code নিন","Buy on WhatsApp — get your unlock code"],
+  honestNote:["ভিউ বা আয়ের guarantee নেই — সেটা আপনার content-এর ওপর নির্ভর করে। App live-কে professional ও engaging করতে সাহায্য করে।",
+              "No view or income guarantee — that depends on your content. The app helps make your live professional and engaging."],
   supportTitle:["সাপোর্ট ও রিভিউ","Support & review"],
   supportNote:["সমস্যা হলে বা মতামত থাকলে জানান — WhatsApp-এ সরাসরি মালিকের কাছে যাবে।",
                "Tell us about problems or ideas — it goes straight to the owner on WhatsApp."],
@@ -1470,23 +1603,13 @@ setInterval(function(){
 }, 1000);
 /* ---------- Full App CTA ---------- */
 (function(){
-  var btn = $("appDownloadBtn"), note = $("appSoonNote");
-  if(APP_DOWNLOAD_URL && APP_DOWNLOAD_URL !== "#"){
-    btn.href = APP_DOWNLOAD_URL;
-    btn.target = "_blank";
-    note.hidden = true;
-  } else {
-    btn.href = "#";
-    btn.addEventListener("click", function(ev){
-      ev.preventDefault();
-      msg("Full App শীঘ্রই আসছে — WhatsApp-এ জিজ্ঞেস করুন, তৈরি হলেই জানানো হবে।",
-          "The Full App is coming soon — ask on WhatsApp and we will tell you when it is ready.","warn");
-      note.scrollIntoView({ behavior:"smooth", block:"center" });
-    });
-  }
+  var btn = $("appDownloadBtn");
+  btn.href = APP_DOWNLOAD_URL;
+  btn.target = "_blank";
   $("appAskBtn").href = waLink(
-    "আসসালামু আলাইকুম, আমি Rk YtLive Full App নিতে চাই। অ্যাপ তৈরি হলে জানাবেন।\n" +
-    "Website Lite v" + APP_VERSION + " ব্যবহার করছি।");
+    "আসসালামু আলাইকুম, আমি Rk YtLive App-এর premium feature কিনতে চাই।\n" +
+    "আমার নাম: \nকোন feature / Bundle: \n" +
+    "bKash/Nagad-এ payment করে unlock code নিতে চাই।");
 })();
 
 /* ---------- support & review ---------- */
