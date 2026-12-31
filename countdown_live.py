@@ -118,9 +118,9 @@ def paste_center(base, im, cx, cy, alpha=1.0):
     base.alpha_composite(im, (int(cx - im.width / 2), int(cy - im.height / 2)))
 
 
-# ---------- Premium 1+2 MIXED digit transition ----------
-# Golden particles dissolve/swirl (P1) WHILE a neon light trail draws the
-# new digit (P2); gold particles also stream along behind the trail head.
+# ---------- Per-unit premium digit transitions ----------
+# HOURS: Premium 1 Golden Particle Morph. MINUTES: Premium 2 Neon Light
+# Trail Draw. SECONDS: Firework Burst Morph (colorful burst, sparks form digit).
 _MIX = {}
 def _mix_assets(size, cell_w, colon_w, cell_h):
     key = (size, cell_w, colon_w, cell_h)
@@ -184,7 +184,9 @@ def draw_mixed_timer(im, cur, prev, p, cy, t_anim, size=150, cell_w=96, colon_w=
     total_w = sum(colon_w if c == ":" else cell_w for c in cur)
     x = int(W/2 - total_w/2); y = int(cy - cell_h/2)
     e = p*p*(3-2*p)
-    for ch, old in zip(cur, prev):
+    for pos_i, (ch, old) in enumerate(zip(cur, prev)):
+        # HH:MM:SS -> hours/minutes/seconds; bare number = seconds
+        unit = ("hours" if pos_i < 2 else "minutes" if pos_i < 5 else "seconds") if len(cur) == 8 else "seconds"
         w = colon_w if ch == ":" else cell_w
         if ch == ":":
             pulse = .72 + .28*math.sin(t_anim*2*math.pi)
@@ -195,53 +197,82 @@ def draw_mixed_timer(im, cur, prev, p, cy, t_anim, size=150, cell_w=96, colon_w=
             _paste_alpha(im, A["glows"][ch], (x, y), pulse)
             im.alpha_composite(A["sprites"][ch], (x, y))
         else:
-            # old digit fades as it dissolves; new digit glow + fill rise
-            _paste_alpha(im, A["sprites"][old], (x, y), (1-p)*.34)
-            _paste_alpha(im, A["glows"][ch], (x, y), e*.95)
-            # --- Premium 1: golden particle morph with swirl ---
-            a, b = A["points"][old], A["points"][ch]
-            pos = a*(1-e) + b*e
-            cen = np.array([cell_w/2, cell_h/2], np.float32); rel = pos-cen
-            sw = math.sin(p*math.pi)*.55
-            ang = np.arctan2(rel[:,1], rel[:,0]) + sw*(.6+.4*np.sin(np.arange(len(pos))*.7))
-            rad = np.hypot(rel[:,0], rel[:,1])*(1+.16*math.sin(p*math.pi))
-            pos = cen + np.stack([np.cos(ang)*rad, np.sin(ang)*rad], 1)
             d = ImageDraw.Draw(im, "RGBA")
-            pa = int(235*(.35+.65*math.sin(min(p*1.15,1)*math.pi/2)))
-            sz = A["sizes"]*(.7+.6*math.sin(p*math.pi))*(size/150)
-            for i in range(len(pos)):
-                px, py, r = x+pos[i,0], y+pos[i,1], float(sz[i])
-                col = (255,226,150) if i % 3 else (255,180,70)
-                d.ellipse([px-r, py-r, px+r, py+r], fill=col+(pa,))
-                if r > 2.2:
-                    d.ellipse([px-r*2.1, py-r*2.1, px+r*2.1, py+r*2.1], fill=col+(int(pa*.16),))
-            # --- Premium 2: neon trail draws the new digit, gold particles follow ---
-            path = A["edges"][ch]
-            upto = max(2, int(len(path)*(1-(1-min(p*1.25,1))**3)))
-            pts = [(x+float(px), y+float(py)) for px, py in path[:upto]]
-            for width, col, al in [(7,(40,190,255),60),(3,(120,240,255),165),(2,(255,255,255),255)]:
-                wd = max(1, int(width*size/150))
-                for i in range(1, len(pts)):
-                    if math.hypot(pts[i][0]-pts[i-1][0], pts[i][1]-pts[i-1][1]) < 46*size/150:
-                        d.line([pts[i-1], pts[i]], fill=col+(al,), width=wd)
-            # gold particles streaming behind the trail head
-            for j in range(0, upto, 3):
-                back = (upto-j)/max(upto,1)
-                if back > .55: continue
-                px, py = pts[j]
-                jx = math.sin(j*2.7+t_anim*9)*5; jy = math.cos(j*3.1+t_anim*9)*5
-                r = (2.6*(1-back)+.6)*size/150
-                d.ellipse([px+jx-r, py+jy-r, px+jx+r, py+jy+r],
-                          fill=(255,205,95,int(230*(1-back/.55))))
-            hx, hy = pts[-1]
-            for r, al in [(12,45),(6,115),(3,255)]:
-                rr = r*size/150
-                d.ellipse([hx-rr, hy-rr, hx+rr, hy+rr], fill=(195,250,255,al))
-            rng = np.random.default_rng(int(p*997)+11)
-            for _ in range(16):
-                sx, sy = hx+rng.normal(0,15), hy+rng.normal(0,15); rr = rng.uniform(1,2.6)
-                d.ellipse([sx-rr, sy-rr, sx+rr, sy+rr], fill=(255,205,95,200))
-            _paste_alpha(im, A["sprites"][ch], (x, y), max(0,(p-.5)/.5)*.97)
+            if unit == "hours":
+                # Premium 1 ONLY: golden particle morph with swirl
+                _paste_alpha(im, A["sprites"][old], (x, y), (1-p)*.30)
+                _paste_alpha(im, A["glows"][ch], (x, y), e*.55)
+                a, b = A["points"][old], A["points"][ch]
+                pos = a*(1-e) + b*e
+                cen = np.array([cell_w/2, cell_h/2], np.float32); rel = pos-cen
+                sw = math.sin(p*math.pi)*.55
+                ang = np.arctan2(rel[:,1], rel[:,0]) + sw*(.6+.4*np.sin(np.arange(len(pos))*.7))
+                rad = np.hypot(rel[:,0], rel[:,1])*(1+.16*math.sin(p*math.pi))
+                pos = cen + np.stack([np.cos(ang)*rad, np.sin(ang)*rad], 1)
+                pa = int(240*(.35+.65*math.sin(min(p*1.15,1)*math.pi/2)))
+                sz = A["sizes"]*(.75+.65*math.sin(p*math.pi))*(size/150)
+                for i in range(len(pos)):
+                    px, py, r = x+pos[i,0], y+pos[i,1], float(sz[i])
+                    col = (255,232,160) if i % 3 else (255,180,70)
+                    d.ellipse([px-r, py-r, px+r, py+r], fill=col+(pa,))
+                    if r > 2.2:
+                        d.ellipse([px-r*2.2, py-r*2.2, px+r*2.2, py+r*2.2], fill=col+(int(pa*.18),))
+                _paste_alpha(im, A["sprites"][ch], (x, y), max(0,(p-.55)/.45)*.97)
+            elif unit == "minutes":
+                # Premium 2 ONLY: neon light trail draws the new digit
+                _paste_alpha(im, A["sprites"][old], (x, y), (1-p)*.30)
+                _paste_alpha(im, A["glows"][ch], (x, y), e*.95)
+                path = A["edges"][ch]
+                upto = max(2, int(len(path)*(1-(1-min(p*1.25,1))**3)))
+                pts = [(x+float(px), y+float(py)) for px, py in path[:upto]]
+                for width, col, al in [(8,(40,190,255),65),(3,(120,240,255),175),(2,(255,255,255),255)]:
+                    wd = max(1, int(width*size/150))
+                    for i in range(1, len(pts)):
+                        if math.hypot(pts[i][0]-pts[i-1][0], pts[i][1]-pts[i-1][1]) < 46*size/150:
+                            d.line([pts[i-1], pts[i]], fill=col+(al,), width=wd)
+                hx, hy = pts[-1]
+                for r, al in [(13,45),(6,120),(3,255)]:
+                    rr = r*size/150
+                    d.ellipse([hx-rr, hy-rr, hx+rr, hy+rr], fill=(195,250,255,al))
+                rng = np.random.default_rng(int(p*997)+11)
+                for _ in range(18):
+                    sx, sy = hx+rng.normal(0,16), hy+rng.normal(0,16); rr = rng.uniform(1,2.6)
+                    d.ellipse([sx-rr, sy-rr, sx+rr, sy+rr], fill=(140,240,255,210))
+                _paste_alpha(im, A["sprites"][ch], (x, y), max(0,(p-.5)/.5)*.97)
+            else:
+                # SECONDS: Firework Burst Morph - colorful burst, sparks form digit
+                _paste_alpha(im, A["sprites"][old], (x, y), (1-p)*.26)
+                _paste_alpha(im, A["glows"][ch], (x, y), e*.7)
+                cols = [(255,200,87),(80,225,255),(255,105,180),(150,255,170),(255,140,90),(190,160,255)]
+                cx, cy2 = x+cell_w/2, y+cell_h/2
+                # radial burst rays expanding then fading (first 55%)
+                if p < .62:
+                    bp = p/.62; br = (10+bp*cell_h*.30)*(size/150)
+                    for k in range(28):
+                        ang = k/28*2*math.pi + .35
+                        x1, y1 = cx+math.cos(ang)*br*.35, cy2+math.sin(ang)*br*.35
+                        x2, y2 = cx+math.cos(ang)*br, cy2+math.sin(ang)*br
+                        col = cols[k % len(cols)]; al = int(230*(1-bp*.75))
+                        d.line([x1,y1,x2,y2], fill=col+(al,), width=max(1,int(3*size/150)))
+                        rr = max(1.2, 3.2*(1-bp)*size/150)
+                        d.ellipse([x2-rr,y2-rr,x2+rr,y2+rr], fill=col+(al,))
+                # sparks fly from burst ring and settle onto new digit points
+                b = A["points"][ch]
+                rng = np.random.default_rng(500+ord(ch)*17+ord(old))
+                angs = rng.uniform(0, 2*math.pi, len(b)); dist = rng.uniform(.30,.72,len(b))*cell_h*.42
+                start = np.stack([cell_w/2+np.cos(angs)*dist, cell_h/2+np.sin(angs)*dist],1).astype(np.float32)
+                ee = min(max((p-.08)/.84,0),1); ee = ee*ee*(3-2*ee)
+                pos = start*(1-ee) + b*ee
+                pos[:,1] += np.sin(p*math.pi)*10*np.sin(np.arange(len(pos))*.9)  # sparkle wobble / gravity feel
+                pa = int(245*min(1,p*2.2))
+                sz = A["sizes"]*(.65+.75*math.sin(min(p*1.1,1)*math.pi))*(size/150)
+                for i in range(len(pos)):
+                    px, py, r = x+pos[i,0], y+pos[i,1], float(sz[i])
+                    col = cols[i % len(cols)]
+                    d.ellipse([px-r, py-r, px+r, py+r], fill=col+(pa,))
+                    if r > 2.0:
+                        d.ellipse([px-r*2, py-r*2, px+r*2, py+r*2], fill=col+(int(pa*.15),))
+                _paste_alpha(im, A["sprites"][ch], (x, y), max(0,(p-.58)/.42)*.97)
         x += w
     return total_w
 
@@ -384,12 +415,16 @@ def render_frame(now, t_anim, fx, preview_label=None):
             paste_center(im, text_img("+", font("anton",110), GOLD), W/2-382, 315)
             draw_mixed_timer(im, fmt(el), fmt(max(_tot-1,0)), _p, 315, t_anim)
             paste_center(im, text_img("HOURS        MINUTES        SECONDS  INTO 2027",
-                                      font("bold",25), GOLD), W/2, 408)
+                                      font("bold",25), GOLD), W/2, 402)
+            paste_center(im, text_img("GOLD PARTICLE      NEON TRAIL      FIREWORK",
+                                      font("bold",19), CYAN), W/2, 430)
         else:
             _tot, _prev, _p = _trans(rem)
             draw_mixed_timer(im, fmt(rem), fmt(_prev), _p, 315, t_anim)
             paste_center(im, text_img("HOURS          MINUTES          SECONDS",
-                                      font("bold",26), GOLD), W/2, 408)
+                                      font("bold",26), GOLD), W/2, 402)
+            paste_center(im, text_img("GOLD PARTICLE      NEON TRAIL      FIREWORK",
+                                      font("bold",19), CYAN), W/2, 430)
     # mini-midnight banner
     if ph["mini"] and mode not in ("midnight", "final10", "final60"):
         label, big, dt = ph["mini"]
