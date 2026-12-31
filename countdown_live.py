@@ -120,7 +120,7 @@ def paste_center(base, im, cx, cy, alpha=1.0):
 
 # ---------- Per-unit premium digit transitions ----------
 # HOURS: Premium 1 Golden Particle Morph. MINUTES: Premium 2 Neon Light
-# Trail Draw. SECONDS: Crystal Bloom (pink/blue crystal petals bloom reveal digit).
+# Trail Draw. SECONDS: Effect 6 Crystal Shatter (glass digit cracks, shards fly/spin, new digit forms).
 _MIX = {}
 def _mix_assets(size, cell_w, colon_w, cell_h):
     key = (size, cell_w, colon_w, cell_h)
@@ -240,58 +240,67 @@ def draw_mixed_timer(im, cur, prev, p, cy, t_anim, size=150, cell_w=96, colon_w=
                     d.ellipse([sx-rr, sy-rr, sx+rr, sy+rr], fill=(140,240,255,210))
                 _paste_alpha(im, A["sprites"][ch], (x, y), max(0,(p-.5)/.5)*.97)
             else:
-                # SECONDS: Crystal Bloom - pink/blue crystal petals bloom open
-                # behind the digit and reveal it, with crystal dust settling on it.
-                _paste_alpha(im, A["sprites"][old], (x, y), (1-p)*.24)
-                _paste_alpha(im, A["glows"][ch], (x, y), e*.65)
+                # SECONDS: Effect 6 Crystal Shatter - old digit cracks like glass,
+                # shards fly out spinning, then shards converge forming new digit.
                 cx, cy2 = x+cell_w/2, y+cell_h/2
                 scale = size/150
-                bloom = math.sin(min(p*1.08, 1)*math.pi)          # opens, then gently closes
-                open_e = 1-(1-min(p*1.35, 1))**3                  # fast open, soft settle
-                petal_cols = [(255,105,180),(96,205,255),(190,150,255),(255,160,205),(120,235,255)]
-                # two rings of crystal petals rotating slowly as they bloom
-                for ring, (count, length, width, alpha0, rot) in enumerate([
-                        (10, cell_h*.30, cell_w*.20, 46, .55),
-                        (8,  cell_h*.22, cell_w*.16, 60, -.8)]):
-                    for k in range(count):
-                        ang = k/count*2*math.pi + rot*p + ring*.31
-                        # petal grows outward from centre as it opens
-                        dist = (cell_h*.07 + open_e*length*.52)
-                        plen = length*(.35+.65*open_e)*(0.72+.28*bloom)
-                        pwid = width*(.30+.70*math.sin(min(open_e*1.15,1)*math.pi/2))
-                        ux, uy = math.cos(ang), math.sin(ang)
-                        vx, vy = -uy, ux
-                        bx, by = cx+ux*dist*.25, cy2+uy*dist*.25          # base near centre
-                        tx, ty = cx+ux*(dist+plen*.55), cy2+uy*(dist+plen*.55)  # tip
-                        mx, my = (bx+tx)/2, (by+ty)/2
-                        pts = [(bx, by),
-                               (mx+vx*pwid, my+vy*pwid),
-                               (tx, ty),
-                               (mx-vx*pwid, my-vy*pwid)]
-                        col = petal_cols[(k+ring*2) % len(petal_cols)]
-                        al = int(alpha0*math.sin(min(p*1.25,1)*math.pi/2)*(1-p*.35))
-                        d.polygon(pts, fill=col+(al,), outline=(255,255,255,int(al*.75)), width=max(1,int(2*scale)))
-                        # crystal vein down the petal centre
-                        d.line([bx, by, tx, ty], fill=(255,255,255,int(al*.8)), width=max(1,int(2*scale)))
-                # crystal dust sparkles drifting in and settling onto the new digit
-                b = A["points"][ch][::7]
-                rng = np.random.default_rng(900+ord(ch)*13+ord(old))
-                angs = rng.uniform(0, 2*math.pi, len(b)); dist = rng.uniform(.35,.8,len(b))*cell_h*.45
-                start = np.stack([cell_w/2+np.cos(angs)*dist, cell_h/2+np.sin(angs)*dist],1).astype(np.float32)
-                ee = min(max((p-.05)/.85,0),1); ee = ee*ee*(3-2*ee)
-                pos = start*(1-ee) + b*ee
-                pos[:,1] -= np.sin(p*math.pi)*8  # gentle float upward like petals
-                pa = int(240*min(1,p*2.4)*(1-max(0,p-.8)*2.5))
-                for i in range(len(pos)):
-                    px, py = x+pos[i,0], y+pos[i,1]
-                    r = float(A["sizes"][i % len(A["sizes"])])*(.8+.7*bloom)*scale
-                    col = petal_cols[i % len(petal_cols)]
-                    # tiny 4-point crystal sparkle
-                    d.line([px-r*2.2, py, px+r*2.2, py], fill=col+(pa,), width=max(1,int(2*scale)))
-                    d.line([px, py-r*2.2, px, py+r*2.2], fill=(255,255,255,pa), width=max(1,int(2*scale)))
-                    d.ellipse([px-r, py-r, px+r, py+r], fill=(255,255,255,pa))
-                # new digit revealed from the bloom centre
-                _paste_alpha(im, A["sprites"][ch], (x, y), .45+.52*p)
+                rng = np.random.default_rng(6000+ord(old)*131+ord(ch)*17)
+                # shard anchors on old & new digit shapes
+                a_pts = A["points"][old][::6]   # ~72 shards
+                b_pts = A["points"][ch][::6]
+                n = min(len(a_pts), len(b_pts)); a_pts, b_pts = a_pts[:n], b_pts[:n]
+                cen = np.array([cell_w/2, cell_h/2], np.float32)
+                dirs = a_pts-cen; dn = np.hypot(dirs[:,0], dirs[:,1])+1e-6
+                dirs = dirs/dn[:,None]
+                fly = rng.uniform(.25,.75,n)*cell_h*.24
+                spin = rng.uniform(-3.2,3.2,n)
+                shard_r = rng.uniform(3.5,8,n)*scale
+                cols = [(190,240,255),(255,255,255),(140,220,255),(255,225,170),(210,190,255)]
+                # phase 1 (p<.38): old digit cracks, then breaks apart
+                if p < .38:
+                    _paste_alpha(im, A["sprites"][old], (x, y), 1-p*.55)
+                    # crack lines radiating from centre + branching
+                    crng = np.random.default_rng(777+ord(old))
+                    crack_p = min(p/.22,1)
+                    for k in range(11):
+                        ang = k/11*2*math.pi + crng.uniform(-.18,.18)
+                        L = cell_h*.46*crack_p*crng.uniform(.65,1.05)
+                        ex, ey = cx+math.cos(ang)*L*.62, cy2+math.sin(ang)*L
+                        mx, my = cx+math.cos(ang)*L*.3+crng.uniform(-9,9), cy2+math.sin(ang)*L*.5+crng.uniform(-9,9)
+                        d.line([cx,cy2,mx,my,ex,ey], fill=(235,250,255,int(230*crack_p)), width=max(1,int(2*scale)))
+                        bang = ang+crng.uniform(-.7,.7); bl = L*.32
+                        d.line([mx,my,mx+math.cos(bang)*bl*.62,my+math.sin(bang)*bl],
+                               fill=(200,240,255,int(190*crack_p)), width=max(1,int(1.5*scale)))
+                    # impact flash at centre
+                    fr = (6+26*crack_p)*scale
+                    d.ellipse([cx-fr,cy2-fr,cx+fr,cy2+fr], fill=(255,255,255,int(90*(1-crack_p)+30)))
+                # shards: fly out (p .18-.55), hover spin, converge to new digit (.5-1)
+                out_e = min(max((p-.16)/.39,0),1); out_e = 1-(1-out_e)**2
+                in_e = min(max((p-.48)/.52,0),1); in_e = in_e*in_e*(3-2*in_e)
+                scattered = a_pts + dirs*fly[:,None] + np.stack([np.zeros(n), fly*.35],1)  # slight gravity
+                pos = a_pts*(1-out_e) + scattered*out_e
+                pos = pos*(1-in_e) + b_pts*in_e
+                _paste_alpha(im, A["glows"][ch], (x, y), in_e*.7)
+                for i in range(n):
+                    px, py = x+float(pos[i,0]), y+float(pos[i,1])
+                    rot = float(spin[i])*(out_e*(1-in_e)*1.6 + p*.4)
+                    r = float(shard_r[i])*(0.75+0.45*math.sin(min(p*1.2,1)*math.pi))
+                    # triangular glass shard, spinning
+                    pts=[]
+                    for j in range(3):
+                        aa = rot + j*2.094 + i
+                        rr = r*(1.0 if j==0 else .62)
+                        pts.append((px+math.cos(aa)*rr, py+math.sin(aa)*rr*1.35))
+                    al = int(235*min(1,p*3.2)) if p<.85 else int(235*(1-(p-.85)/.15*.75))
+                    col = cols[i % len(cols)]
+                    d.polygon(pts, fill=col+(int(al*.55),), outline=(255,255,255,al), width=max(1,int(1.6*scale)))
+                    # sparkle glint on some shards
+                    if i % 4 == 0:
+                        gl = r*1.5
+                        d.line([px-gl,py,px+gl,py], fill=(255,255,255,int(al*.85)), width=max(1,int(1.6*scale)))
+                        d.line([px,py-gl,px,py+gl], fill=(190,240,255,int(al*.85)), width=max(1,int(1.6*scale)))
+                # new digit solidifies from shards
+                _paste_alpha(im, A["sprites"][ch], (x, y), max(0,(p-.62)/.38)*.97)
         x += w
     return total_w
 
