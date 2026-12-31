@@ -1,0 +1,28 @@
+name: New Year 2027 Countdown LIVE
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: newyear-live
+  cancel-in-progress: false
+
+jobs:
+  stream:
+    runs-on: ubuntu-latest
+    timeout-minutes: 160
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install ffmpeg and fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core fonts-noto-core
+
+      - name: Install Python deps
+        run: pip install --quiet numpy pillow
+
+      - name: Stream countdown to YouTube (ends 01:03 Asia/Dhaka)
+        env:
+          STREAM_KEY: ${{ secrets.YT_STREAM_KEY }}
+        run: python3 countdown_live.py stream
