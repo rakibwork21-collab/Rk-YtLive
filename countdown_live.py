@@ -120,7 +120,7 @@ def paste_center(base, im, cx, cy, alpha=1.0):
 
 # ---------- Per-unit premium digit transitions ----------
 # HOURS: Premium 1 Golden Particle Morph. MINUTES: Premium 2 Neon Light
-# Trail Draw. SECONDS: Firework Burst Morph (colorful burst, sparks form digit).
+# Trail Draw. SECONDS: Crystal Bloom (pink/blue crystal petals bloom reveal digit).
 _MIX = {}
 def _mix_assets(size, cell_w, colon_w, cell_h):
     key = (size, cell_w, colon_w, cell_h)
@@ -240,39 +240,58 @@ def draw_mixed_timer(im, cur, prev, p, cy, t_anim, size=150, cell_w=96, colon_w=
                     d.ellipse([sx-rr, sy-rr, sx+rr, sy+rr], fill=(140,240,255,210))
                 _paste_alpha(im, A["sprites"][ch], (x, y), max(0,(p-.5)/.5)*.97)
             else:
-                # SECONDS: Firework Burst Morph - colorful burst, sparks form digit
-                _paste_alpha(im, A["sprites"][old], (x, y), (1-p)*.26)
-                _paste_alpha(im, A["glows"][ch], (x, y), e*.7)
-                cols = [(255,200,87),(80,225,255),(255,105,180),(150,255,170),(255,140,90),(190,160,255)]
+                # SECONDS: Crystal Bloom - pink/blue crystal petals bloom open
+                # behind the digit and reveal it, with crystal dust settling on it.
+                _paste_alpha(im, A["sprites"][old], (x, y), (1-p)*.24)
+                _paste_alpha(im, A["glows"][ch], (x, y), e*.65)
                 cx, cy2 = x+cell_w/2, y+cell_h/2
-                # radial burst rays expanding then fading (first 55%)
-                if p < .62:
-                    bp = p/.62; br = (10+bp*cell_h*.30)*(size/150)
-                    for k in range(28):
-                        ang = k/28*2*math.pi + .35
-                        x1, y1 = cx+math.cos(ang)*br*.35, cy2+math.sin(ang)*br*.35
-                        x2, y2 = cx+math.cos(ang)*br, cy2+math.sin(ang)*br
-                        col = cols[k % len(cols)]; al = int(230*(1-bp*.75))
-                        d.line([x1,y1,x2,y2], fill=col+(al,), width=max(1,int(3*size/150)))
-                        rr = max(1.2, 3.2*(1-bp)*size/150)
-                        d.ellipse([x2-rr,y2-rr,x2+rr,y2+rr], fill=col+(al,))
-                # sparks fly from burst ring and settle onto new digit points
-                b = A["points"][ch]
-                rng = np.random.default_rng(500+ord(ch)*17+ord(old))
-                angs = rng.uniform(0, 2*math.pi, len(b)); dist = rng.uniform(.30,.72,len(b))*cell_h*.42
+                scale = size/150
+                bloom = math.sin(min(p*1.08, 1)*math.pi)          # opens, then gently closes
+                open_e = 1-(1-min(p*1.35, 1))**3                  # fast open, soft settle
+                petal_cols = [(255,105,180),(96,205,255),(190,150,255),(255,160,205),(120,235,255)]
+                # two rings of crystal petals rotating slowly as they bloom
+                for ring, (count, length, width, alpha0, rot) in enumerate([
+                        (10, cell_h*.30, cell_w*.20, 46, .55),
+                        (8,  cell_h*.22, cell_w*.16, 60, -.8)]):
+                    for k in range(count):
+                        ang = k/count*2*math.pi + rot*p + ring*.31
+                        # petal grows outward from centre as it opens
+                        dist = (cell_h*.07 + open_e*length*.52)
+                        plen = length*(.35+.65*open_e)*(0.72+.28*bloom)
+                        pwid = width*(.30+.70*math.sin(min(open_e*1.15,1)*math.pi/2))
+                        ux, uy = math.cos(ang), math.sin(ang)
+                        vx, vy = -uy, ux
+                        bx, by = cx+ux*dist*.25, cy2+uy*dist*.25          # base near centre
+                        tx, ty = cx+ux*(dist+plen*.55), cy2+uy*(dist+plen*.55)  # tip
+                        mx, my = (bx+tx)/2, (by+ty)/2
+                        pts = [(bx, by),
+                               (mx+vx*pwid, my+vy*pwid),
+                               (tx, ty),
+                               (mx-vx*pwid, my-vy*pwid)]
+                        col = petal_cols[(k+ring*2) % len(petal_cols)]
+                        al = int(alpha0*math.sin(min(p*1.25,1)*math.pi/2)*(1-p*.35))
+                        d.polygon(pts, fill=col+(al,), outline=(255,255,255,int(al*.75)), width=max(1,int(2*scale)))
+                        # crystal vein down the petal centre
+                        d.line([bx, by, tx, ty], fill=(255,255,255,int(al*.8)), width=max(1,int(2*scale)))
+                # crystal dust sparkles drifting in and settling onto the new digit
+                b = A["points"][ch][::7]
+                rng = np.random.default_rng(900+ord(ch)*13+ord(old))
+                angs = rng.uniform(0, 2*math.pi, len(b)); dist = rng.uniform(.35,.8,len(b))*cell_h*.45
                 start = np.stack([cell_w/2+np.cos(angs)*dist, cell_h/2+np.sin(angs)*dist],1).astype(np.float32)
-                ee = min(max((p-.08)/.84,0),1); ee = ee*ee*(3-2*ee)
+                ee = min(max((p-.05)/.85,0),1); ee = ee*ee*(3-2*ee)
                 pos = start*(1-ee) + b*ee
-                pos[:,1] += np.sin(p*math.pi)*10*np.sin(np.arange(len(pos))*.9)  # sparkle wobble / gravity feel
-                pa = int(245*min(1,p*2.2))
-                sz = A["sizes"]*(.65+.75*math.sin(min(p*1.1,1)*math.pi))*(size/150)
+                pos[:,1] -= np.sin(p*math.pi)*8  # gentle float upward like petals
+                pa = int(240*min(1,p*2.4)*(1-max(0,p-.8)*2.5))
                 for i in range(len(pos)):
-                    px, py, r = x+pos[i,0], y+pos[i,1], float(sz[i])
-                    col = cols[i % len(cols)]
-                    d.ellipse([px-r, py-r, px+r, py+r], fill=col+(pa,))
-                    if r > 2.0:
-                        d.ellipse([px-r*2, py-r*2, px+r*2, py+r*2], fill=col+(int(pa*.15),))
-                _paste_alpha(im, A["sprites"][ch], (x, y), max(0,(p-.58)/.42)*.97)
+                    px, py = x+pos[i,0], y+pos[i,1]
+                    r = float(A["sizes"][i % len(A["sizes"])])*(.8+.7*bloom)*scale
+                    col = petal_cols[i % len(petal_cols)]
+                    # tiny 4-point crystal sparkle
+                    d.line([px-r*2.2, py, px+r*2.2, py], fill=col+(pa,), width=max(1,int(2*scale)))
+                    d.line([px, py-r*2.2, px, py+r*2.2], fill=(255,255,255,pa), width=max(1,int(2*scale)))
+                    d.ellipse([px-r, py-r, px+r, py+r], fill=(255,255,255,pa))
+                # new digit revealed from the bloom centre
+                _paste_alpha(im, A["sprites"][ch], (x, y), .45+.52*p)
         x += w
     return total_w
 
