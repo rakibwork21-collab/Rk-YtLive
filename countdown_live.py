@@ -117,6 +117,139 @@ def paste_center(base, im, cx, cy, alpha=1.0):
         im = im.copy(); im.putalpha(im.split()[3].point(lambda a: int(a * alpha)))
     base.alpha_composite(im, (int(cx - im.width / 2), int(cy - im.height / 2)))
 
+
+# ---------- Premium 1+2 MIXED digit transition ----------
+# Golden particles dissolve/swirl (P1) WHILE a neon light trail draws the
+# new digit (P2); gold particles also stream along behind the trail head.
+_MIX = {}
+def _mix_assets(size, cell_w, colon_w, cell_h):
+    key = (size, cell_w, colon_w, cell_h)
+    if key in _MIX: return _MIX[key]
+    fnt = font("anton", size)
+    def mask(ch, w):
+        img = Image.new("L", (w, cell_h), 0); d = ImageDraw.Draw(img)
+        bb = d.textbbox((0, 0), ch, font=fnt)
+        d.text(((w-(bb[2]-bb[0]))//2-bb[0], (cell_h-(bb[3]-bb[1]))//2-bb[1]),
+               ch, font=fnt, fill=255)
+        return img
+    def sprite(m):
+        a = np.asarray(m).astype(np.float32)/255.0; h, w = a.shape
+        t = np.linspace(0, 1, h)[:, None]
+        top = np.array([255, 242, 196], float); mid = np.array([255, 196, 80], float)
+        bot = np.array([80, 220, 255], float)
+        rgb = np.where(t < .55, top + (mid-top)*(t/.55), mid + (bot-mid)*((t-.55)/.45))[:, None, :]
+        rgb = np.broadcast_to(rgb, (h, w, 3)).copy()
+        rgb += np.clip(a-.55, 0, 1)[:, :, None]*55
+        return Image.fromarray(np.dstack([np.clip(rgb,0,255), a*255]).astype(np.uint8), "RGBA")
+    def glow(s):
+        a = s.split()[3].filter(ImageFilter.GaussianBlur(13)).point(lambda v: int(v*.62))
+        g = Image.new("RGBA", s.size, (70, 215, 255, 0)); g.putalpha(a); return g
+    masks = {c: mask(c, cell_w) for c in "0123456789"}
+    sprites = {c: sprite(m) for c, m in masks.items()}
+    sprites[":"] = sprite(mask(":", colon_w))
+    glows = {c: glow(s) for c, s in sprites.items()}
+    points, edges = {}, {}
+    for c, m in masks.items():
+        a = np.asarray(m); ys, xs = np.nonzero(a > 110)
+        r = np.random.default_rng(100+ord(c)); n = 430
+        idx = r.choice(len(xs), size=n, replace=len(xs) < n)
+        pts = np.stack([xs[idx]+r.uniform(-1.5,1.5,n), ys[idx]+r.uniform(-1.5,1.5,n)], 1).astype(np.float32)
+        cen = np.array([cell_w/2, cell_h/2], np.float32); rel = pts-cen
+        order = np.argsort(np.arctan2(rel[:,1], rel[:,0])*1000 + np.hypot(rel[:,0], rel[:,1]))
+        points[c] = pts[order]
+        am = a > 110; edge = np.zeros_like(am)
+        edge[1:-1,1:-1] = am[1:-1,1:-1] & (~am[:-2,1:-1] | ~am[2:,1:-1] | ~am[1:-1,:-2] | ~am[1:-1,2:])
+        ey, ex = np.nonzero(edge)
+        ep = np.stack([ex, ey], 1).astype(np.float32)
+        used = np.zeros(len(ep), bool); cur = int(np.argmin(ep[:,1]))
+        seq = [cur]; used[cur] = True
+        for _ in range(len(ep)-1):
+            dist = np.sum((ep-ep[cur])**2, 1); dist[used] = 1e18
+            cur = int(np.argmin(dist)); used[cur] = True; seq.append(cur)
+        path = ep[seq]
+        edges[c] = path[np.linspace(0, len(path)-1, 300).astype(int)]
+    assets = dict(sprites=sprites, glows=glows, points=points, edges=edges,
+                  sizes=np.random.default_rng(3).uniform(.55, 1.55, 430))
+    _MIX[key] = assets; return assets
+
+def _paste_alpha(base, im, xy, alpha):
+    if alpha <= .01: return
+    if alpha < .99:
+        im = im.copy(); im.putalpha(im.split()[3].point(lambda v: int(v*alpha)))
+    base.alpha_composite(im, xy)
+
+def draw_mixed_timer(im, cur, prev, p, cy, t_anim, size=150, cell_w=96, colon_w=44, cell_h=190):
+    """cur/prev: same-length digit strings; p: 0..1 transition progress."""
+    A = _mix_assets(size, cell_w, colon_w, cell_h)
+    total_w = sum(colon_w if c == ":" else cell_w for c in cur)
+    x = int(W/2 - total_w/2); y = int(cy - cell_h/2)
+    e = p*p*(3-2*p)
+    for ch, old in zip(cur, prev):
+        w = colon_w if ch == ":" else cell_w
+        if ch == ":":
+            pulse = .72 + .28*math.sin(t_anim*2*math.pi)
+            _paste_alpha(im, A["glows"][":"], (x, y), pulse*.8)
+            _paste_alpha(im, A["sprites"][":"], (x, y), pulse)
+        elif ch == old or p >= 1:
+            pulse = .84 + .16*math.sin(t_anim*2.4)
+            _paste_alpha(im, A["glows"][ch], (x, y), pulse)
+            im.alpha_composite(A["sprites"][ch], (x, y))
+        else:
+            # old digit fades as it dissolves; new digit glow + fill rise
+            _paste_alpha(im, A["sprites"][old], (x, y), (1-p)*.34)
+            _paste_alpha(im, A["glows"][ch], (x, y), e*.95)
+            # --- Premium 1: golden particle morph with swirl ---
+            a, b = A["points"][old], A["points"][ch]
+            pos = a*(1-e) + b*e
+            cen = np.array([cell_w/2, cell_h/2], np.float32); rel = pos-cen
+            sw = math.sin(p*math.pi)*.55
+            ang = np.arctan2(rel[:,1], rel[:,0]) + sw*(.6+.4*np.sin(np.arange(len(pos))*.7))
+            rad = np.hypot(rel[:,0], rel[:,1])*(1+.16*math.sin(p*math.pi))
+            pos = cen + np.stack([np.cos(ang)*rad, np.sin(ang)*rad], 1)
+            d = ImageDraw.Draw(im, "RGBA")
+            pa = int(235*(.35+.65*math.sin(min(p*1.15,1)*math.pi/2)))
+            sz = A["sizes"]*(.7+.6*math.sin(p*math.pi))*(size/150)
+            for i in range(len(pos)):
+                px, py, r = x+pos[i,0], y+pos[i,1], float(sz[i])
+                col = (255,226,150) if i % 3 else (255,180,70)
+                d.ellipse([px-r, py-r, px+r, py+r], fill=col+(pa,))
+                if r > 2.2:
+                    d.ellipse([px-r*2.1, py-r*2.1, px+r*2.1, py+r*2.1], fill=col+(int(pa*.16),))
+            # --- Premium 2: neon trail draws the new digit, gold particles follow ---
+            path = A["edges"][ch]
+            upto = max(2, int(len(path)*(1-(1-min(p*1.25,1))**3)))
+            pts = [(x+float(px), y+float(py)) for px, py in path[:upto]]
+            for width, col, al in [(7,(40,190,255),60),(3,(120,240,255),165),(2,(255,255,255),255)]:
+                wd = max(1, int(width*size/150))
+                for i in range(1, len(pts)):
+                    if math.hypot(pts[i][0]-pts[i-1][0], pts[i][1]-pts[i-1][1]) < 46*size/150:
+                        d.line([pts[i-1], pts[i]], fill=col+(al,), width=wd)
+            # gold particles streaming behind the trail head
+            for j in range(0, upto, 3):
+                back = (upto-j)/max(upto,1)
+                if back > .55: continue
+                px, py = pts[j]
+                jx = math.sin(j*2.7+t_anim*9)*5; jy = math.cos(j*3.1+t_anim*9)*5
+                r = (2.6*(1-back)+.6)*size/150
+                d.ellipse([px+jx-r, py+jy-r, px+jx+r, py+jy+r],
+                          fill=(255,205,95,int(230*(1-back/.55))))
+            hx, hy = pts[-1]
+            for r, al in [(12,45),(6,115),(3,255)]:
+                rr = r*size/150
+                d.ellipse([hx-rr, hy-rr, hx+rr, hy+rr], fill=(195,250,255,al))
+            rng = np.random.default_rng(int(p*997)+11)
+            for _ in range(16):
+                sx, sy = hx+rng.normal(0,15), hy+rng.normal(0,15); rr = rng.uniform(1,2.6)
+                d.ellipse([sx-rr, sy-rr, sx+rr, sy+rr], fill=(255,205,95,200))
+            _paste_alpha(im, A["sprites"][ch], (x, y), max(0,(p-.5)/.5)*.97)
+        x += w
+    return total_w
+
+def _trans(rem):
+    """countdown: (cur_total, prev_total, progress) for digit transition"""
+    total = int(math.ceil(rem)); elapsed = total - rem
+    return total, total+1, min(elapsed/.68, 1.0)
+
 # ---------- particles ----------
 class FX:
     COLORS = [(255,200,87),(80,225,255),(255,105,180),(150,255,170),
@@ -224,32 +357,37 @@ def render_frame(now, t_anim, fx, preview_label=None):
         paste_center(im, text_img("C O U N T D O W N   L I V E", font("bold",30), CYAN), W/2, 152)
     d = ImageDraw.Draw(im, "RGBA")
     if mode == "final10":
-        n = int(math.ceil(rem)); frac = rem - int(rem)
-        scale = 1 + 0.35 * max(0, frac - .55) / .45
-        big = text_img(str(n), font("anton", int(330*scale)), WHITE, GOLD)
+        n, prev_n, p = _trans(rem)
         d.ellipse([W/2-215, 205, W/2+215, 635], outline=GOLD+(200,), width=6)
-        paste_center(im, big, W/2, 420)
+        draw_mixed_timer(im, str(n), str(prev_n), p, 420, t_anim,
+                         size=330, cell_w=215, colon_w=60, cell_h=400)
         d.rounded_rectangle([W/2-170, 648, W/2+170, 700], 26, fill=(10,8,30,220), outline=PINK+(255,), width=2)
         paste_center(im, text_img("GET READY...", font("bold",34), PINK), W/2, 674)
     elif mode == "final60":
-        n = int(math.ceil(rem))
-        paste_center(im, text_img(str(n), font("anton",300), WHITE, (255,60,80)), W/2, 385)
+        n, prev_n, p = _trans(rem)
+        draw_mixed_timer(im, str(n), str(prev_n), p, 385, t_anim,
+                         size=300, cell_w=195, colon_w=60, cell_h=370)
         paste_center(im, text_img("SECONDS TO 2027 IN BANGLADESH", font("bold",32), GOLD), W/2, 585)
     elif mode == "midnight":
         paste_center(im, text_img("BANGLADESH WELCOMES 2027", font("bold",40), WHITE, CYAN), W/2, 300)
-        paste_center(im, text_img(fmt(-rem) + "  INTO THE NEW YEAR", font("anton",64), CYAN), W/2, 395)
+        _tot = int(math.ceil(-rem)); _p = min((_tot+rem)/.68, 1.0)
+        draw_mixed_timer(im, fmt(-rem), fmt(max(_tot-1,0)), _p, 378, t_anim,
+                         size=76, cell_w=50, colon_w=24, cell_h=96)
+        paste_center(im, text_img("INTO THE NEW YEAR", font("bold",30), CYAN), W/2, 448)
     else:
         # main panel
         py0, py1 = 205, 445
         d.rounded_rectangle([W/2-430, py0, W/2+430, py1], 34, fill=(8,10,30,178),
                             outline=GOLD+(235,), width=3)
         if mode == "party":
-            el = -rem
-            paste_center(im, text_img("+" + fmt(el), font("anton",138), WHITE, CYAN), W/2, 315)
+            el = -rem; _tot = int(math.ceil(el)); _p = min((_tot-el)/.68, 1.0)
+            paste_center(im, text_img("+", font("anton",110), GOLD), W/2-382, 315)
+            draw_mixed_timer(im, fmt(el), fmt(max(_tot-1,0)), _p, 315, t_anim)
             paste_center(im, text_img("HOURS        MINUTES        SECONDS  INTO 2027",
                                       font("bold",25), GOLD), W/2, 408)
         else:
-            paste_center(im, text_img(fmt(rem), font("anton",150), WHITE, (60,160,255)), W/2, 315)
+            _tot, _prev, _p = _trans(rem)
+            draw_mixed_timer(im, fmt(rem), fmt(_prev), _p, 315, t_anim)
             paste_center(im, text_img("HOURS          MINUTES          SECONDS",
                                       font("bold",26), GOLD), W/2, 408)
     # mini-midnight banner
@@ -362,6 +500,21 @@ def boom(big=True):
 def beep(freq, dur=.22, vol=.35):
     t = np.arange(int(SR*dur))/SR
     return np.sin(2*np.pi*freq*t)*np.minimum(1,t*60)*np.exp(-t*6)*vol
+_BELLS = {}
+def bell(freq, vol=.10):
+    """Soft bell/piano chime (Premium demo sound), cached per freq/vol."""
+    key = (round(freq), vol)
+    if key not in _BELLS:
+        dur = 1.9; t = np.arange(int(SR*dur))/SR
+        env = np.exp(-t*2.6)*(1-np.exp(-t*90))
+        tone = (np.sin(2*np.pi*freq*t)*.62 + np.sin(4*np.pi*freq*t)*.22*np.exp(-t*4)
+                + np.sin(2*np.pi*freq*3.01*t)*.08*np.exp(-t*7)
+                + np.sin(np.pi*freq*t)*.16*np.exp(-t*2))
+        out = tone*env*vol
+        for delay, gain in [(.23,.20),(.41,.12),(.67,.07)]:  # gentle echo
+            dd = int(SR*delay); out[dd:] += out[:-dd].copy()*gain
+        _BELLS[key] = out
+    return _BELLS[key]
 
 LOOPS = {}
 def get_loop(name):
@@ -394,7 +547,7 @@ class AudioEngine:
     def __init__(self, clock):
         self.clock = clock; self.pos = {"calm":0,"build":0,"party":0}
         self.fired = set(); self.overlay = None; self.ov_pos = 0
-        self.last_tick_sec = None
+        self.last_tick_sec = None; self.chimes = []
         self.track = None; self.track_pos = 0; self.pl_name = None; self.pl_idx = 0
         for s in ("song1","song2","song3","song4"): load_song(s)
     def _song_chunk(self, name, n):
@@ -433,17 +586,24 @@ class AudioEngine:
             seg = self.overlay[self.ov_pos:self.ov_pos+n]
             out[:len(seg)] += seg; self.ov_pos += n
             if self.ov_pos >= len(self.overlay): self.overlay = None
-        # final-10 rising beeps + brief silence before midnight
-        if 0 < rem <= 10.2:
-            sec = int(math.ceil(rem))
-            if sec != self.last_tick_sec:
-                self.last_tick_sec = sec
-                b = beep(520 + (10-sec)*70); out[:len(b)] += b[:n]
-        elif 10.2 < rem <= 60:
-            sec = int(math.ceil(rem))
-            if sec != self.last_tick_sec:
-                self.last_tick_sec = sec
-                b = beep(880, .07, .16); out[:len(b)] += b[:n]
+        # soft bell chime every second, low under the music;
+        # rising + a little stronger in the final 10 seconds
+        sec = int(math.ceil(rem)) if rem > 0 else int(math.ceil(-rem))
+        if sec != self.last_tick_sec and not (0 < rem < 0.45):
+            self.last_tick_sec = sec
+            if 0 < rem <= 10.2:
+                self.chimes.append([bell(660 + (10-sec)*62, .20), 0])
+            elif 10.2 < rem <= 60:
+                self.chimes.append([bell(1046.5, .13), 0])
+            else:
+                notes = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5]
+                idx = (-sec if rem > 0 else sec) % len(notes)
+                self.chimes.append([bell(notes[idx], .085), 0])
+        live_chimes = []
+        for samples, pos in self.chimes:
+            seg = samples[pos:pos+n]; out[:len(seg)] += seg
+            if pos + n < len(samples): live_chimes.append([samples, pos+n])
+        self.chimes = live_chimes
         if 0 < rem < 0.45: out[:] *= 0.04   # held breath before boom
         out = np.clip(out, -1, 1)
         stereo = np.repeat((out*32767).astype(np.int16)[:, None], 2, axis=1)
