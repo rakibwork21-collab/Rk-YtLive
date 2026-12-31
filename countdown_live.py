@@ -70,9 +70,9 @@ def make_bg():
     img += np.exp(-((yy - 600) ** 2) / (2 * 70 ** 2)) * np.array([46, 22, 30])
     im = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
     d = ImageDraw.Draw(im, "RGBA")
-    for _ in range(420):  # stars
+    for _ in range(170):  # stars
         x, y = rng.integers(0, W), int(rng.random() ** 1.6 * 560)
-        r = rng.choice([1, 1, 1, 2]); a = int(rng.integers(90, 255))
+        r = rng.choice([1, 1, 1, 2]); a = int(rng.integers(50, 160))
         d.ellipse([x-r, y-r, x+r, y+r], fill=(255, 255, 240, a))
     # moon glow top-right
     glow = Image.new("RGBA", (W, H), (0, 0, 0, 0)); gd = ImageDraw.Draw(glow)
@@ -97,7 +97,7 @@ def make_bg():
 BG = make_bg()
 _cache = {}
 def text_img(text, fnt, color, glow=None, pad=26):
-    key = (text, fnt.size, fnt.path, color, glow)
+    key = (text, fnt.size, fnt.path, color, glow, pad)
     if key in _cache: return _cache[key]
     tmp = Image.new("RGBA", (10, 10)); d = ImageDraw.Draw(tmp)
     bb = d.textbbox((0, 0), text, font=fnt)
@@ -352,125 +352,114 @@ def fmt(s):
     s = max(0, int(math.ceil(s)))
     return f"{s//3600:02d}:{(s%3600)//60:02d}:{s%60:02d}"
 
+
+def _pill(d, cx, cy, w, h, fill=(10,14,36,165), outline=(255,200,87,110)):
+    d.rounded_rectangle([cx-w/2, cy-h/2, cx+w/2, cy+h/2], h/2, fill=fill, outline=outline, width=1)
+
 def render_frame(now, t_anim, fx, preview_label=None):
     ph = phase_of(now); mode, rem = ph["mode"], ph["rem"]
     im = BG.copy(); d = ImageDraw.Draw(im, "RGBA")
-    # fireworks rate by phase / scene energy
     if mode == "countdown":
-        rate = 0.45 if rem > 3600 else 0.8 if rem > 900 else 1.4
-    elif mode in ("final60",): rate = 0.7
-    elif mode == "final10": rate = 0.25
-    elif mode == "midnight": rate = 5.0
-    else: rate = 1.6
-    if ph["mini"] and mode not in ("midnight",): rate = max(rate, 3.2)
-    if 60 < rem <= 600: rate = max(rate, 2.2)  # last 10 minutes special
+        rate = 0.22 if rem > 3600 else 0.4 if rem > 900 else 0.8
+    elif mode == "final60": rate = 0.4
+    elif mode == "final10": rate = 0.15
+    elif mode == "midnight": rate = 4.5
+    else: rate = 1.1
+    if ph["mini"] and mode not in ("midnight",): rate = max(rate, 2.6)
+    if 60 < rem <= 600: rate = max(rate, 1.4)
     fx.update(1/FPS, rate)
-    # mini firework burst every minute on the minute
     if now.second == 0 and int(t_anim*FPS) % FPS == 0 and mode == "countdown":
-        fx.launch(big=True); fx.launch(big=True)
+        fx.launch(big=True)
     if mode == "midnight" and int(t_anim*FPS) % 36 == 0: fx.confetti_rain(70)
     if mode == "party" and int(t_anim*FPS) % 240 == 0: fx.confetti_rain(50)
     fx.draw(d)
-    # LIVE pill + clock
+    # top bar: LIVE pill left, Dhaka clock pill right (small, clean)
     pulse = 170 + int(85 * (0.5 + 0.5*math.sin(t_anim*4)))
-    d.rounded_rectangle([28, 24, 158, 66], 21, fill=(10,10,28,190), outline=(255,80,90,255), width=2)
-    d.ellipse([44, 37, 60, 53], fill=(255,45,70,pulse))
-    paste_center(im, text_img("LIVE", font("bold",30), WHITE), 106, 45)
-    paste_center(im, text_img(now.strftime("DHAKA  %I:%M:%S %p"), font("bold",25), CYAN), W-215, 45)
-    # title
+    _pill(d, 92, 42, 128, 40, outline=(255,90,100,170))
+    d.ellipse([48, 35, 62, 49], fill=(255,45,70,pulse))
+    paste_center(im, text_img("LIVE", font("bold",24), WHITE), 102, 42)
+    _pill(d, W-162, 42, 284, 40, outline=(80,225,255,90))
+    paste_center(im, text_img(now.strftime("DHAKA  %I:%M:%S %p"), font("bold",20), (190,230,255)), W-162, 42)
+    # elegant title
     if mode == "party":
-        paste_center(im, text_img("2027 IS HERE!", font("anton",76), GOLD, (255,140,0)), W/2, 108)
+        paste_center(im, text_img("2027 IS HERE", font("anton",64), GOLD, (255,140,0)), W/2, 104)
     elif mode == "midnight":
         g, gf = GREETINGS[int(-rem // 6) % len(GREETINGS)]
-        paste_center(im, text_img(g, font(gf or "anton", 84 if not gf else 68), GOLD, (255,140,0)), W/2, 118)
+        paste_center(im, text_img(g, font(gf or "anton", 76 if not gf else 62), GOLD, (255,140,0)), W/2, 112)
     else:
-        paste_center(im, text_img("NEW YEAR 2027", font("anton",72), GOLD, (255,140,0)), W/2, 100)
-        paste_center(im, text_img("C O U N T D O W N   L I V E", font("bold",30), CYAN), W/2, 152)
+        paste_center(im, text_img("NEW YEAR 2027", font("anton",58), GOLD, (255,140,0)), W/2, 96)
+        d.line([W/2-150, 132, W/2-24, 132], fill=GOLD+(170,), width=2)
+        d.ellipse([W/2-5,128,W/2+5,138], fill=CYAN+(255,))
+        d.line([W/2+24, 132, W/2+150, 132], fill=GOLD+(170,), width=2)
+        paste_center(im, text_img("C O U N T D O W N   L I V E", font("bold",21), (170,225,255)), W/2, 156)
     d = ImageDraw.Draw(im, "RGBA")
     if mode == "final10":
         n, prev_n, p = _trans(rem)
-        d.ellipse([W/2-215, 205, W/2+215, 635], outline=GOLD+(200,), width=6)
-        draw_mixed_timer(im, str(n), str(prev_n), p, 420, t_anim,
-                         size=330, cell_w=215, colon_w=60, cell_h=400)
-        d.rounded_rectangle([W/2-170, 648, W/2+170, 700], 26, fill=(10,8,30,220), outline=PINK+(255,), width=2)
-        paste_center(im, text_img("GET READY...", font("bold",34), PINK), W/2, 674)
+        d.ellipse([W/2-205, 200, W/2+205, 610], outline=GOLD+(160,), width=3)
+        draw_mixed_timer(im, str(n), str(prev_n), p, 405, t_anim, size=320, cell_w=210, colon_w=60, cell_h=390)
+        paste_center(im, text_img("GET READY", font("bold",26), (255,190,215)), W/2, 652)
     elif mode == "final60":
         n, prev_n, p = _trans(rem)
-        draw_mixed_timer(im, str(n), str(prev_n), p, 385, t_anim,
-                         size=300, cell_w=195, colon_w=60, cell_h=370)
-        paste_center(im, text_img("SECONDS TO 2027 IN BANGLADESH", font("bold",32), GOLD), W/2, 585)
+        draw_mixed_timer(im, str(n), str(prev_n), p, 380, t_anim, size=290, cell_w=190, colon_w=60, cell_h=360)
+        paste_center(im, text_img("SECONDS TO 2027  •  BANGLADESH", font("bold",24), (255,225,170)), W/2, 578)
     elif mode == "midnight":
-        paste_center(im, text_img("BANGLADESH WELCOMES 2027", font("bold",40), WHITE, CYAN), W/2, 300)
+        paste_center(im, text_img("BANGLADESH WELCOMES 2027", font("bold",32), WHITE), W/2, 292)
         _tot = int(math.ceil(-rem)); _p = min((_tot+rem)/.68, 1.0)
-        draw_mixed_timer(im, fmt(-rem), fmt(max(_tot-1,0)), _p, 378, t_anim,
-                         size=76, cell_w=50, colon_w=24, cell_h=96)
-        paste_center(im, text_img("INTO THE NEW YEAR", font("bold",30), CYAN), W/2, 448)
+        draw_mixed_timer(im, fmt(-rem), fmt(max(_tot-1,0)), _p, 372, t_anim, size=76, cell_w=50, colon_w=24, cell_h=96)
+        paste_center(im, text_img("INTO THE NEW YEAR", font("bold",22), (170,225,255)), W/2, 442)
     else:
-        # main panel
-        py0, py1 = 205, 445
-        d.rounded_rectangle([W/2-430, py0, W/2+430, py1], 34, fill=(8,10,30,178),
-                            outline=GOLD+(235,), width=3)
+        # clean glass panel, big timer
+        d.rounded_rectangle([W/2-420, 196, W/2+420, 428], 28, fill=(8,12,34,168), outline=(255,200,87,120), width=1)
+        d.line([W/2-380, 197, W/2+380, 197], fill=(255,255,255,36), width=1)
         if mode == "party":
             el = -rem; _tot = int(math.ceil(el)); _p = min((_tot-el)/.68, 1.0)
-            paste_center(im, text_img("+", font("anton",110), GOLD), W/2-382, 315)
-            draw_mixed_timer(im, fmt(el), fmt(max(_tot-1,0)), _p, 315, t_anim)
-            paste_center(im, text_img("HOURS        MINUTES        SECONDS  INTO 2027",
-                                      font("bold",25), GOLD), W/2, 402)
-            paste_center(im, text_img("GOLD PARTICLE      NEON TRAIL      FIREWORK",
-                                      font("bold",19), CYAN), W/2, 430)
+            draw_mixed_timer(im, fmt(el), fmt(max(_tot-1,0)), _p, 300, t_anim, size=158, cell_w=102, colon_w=46, cell_h=196)
         else:
             _tot, _prev, _p = _trans(rem)
-            draw_mixed_timer(im, fmt(rem), fmt(_prev), _p, 315, t_anim)
-            paste_center(im, text_img("HOURS          MINUTES          SECONDS",
-                                      font("bold",26), GOLD), W/2, 402)
-            paste_center(im, text_img("GOLD PARTICLE      NEON TRAIL      FIREWORK",
-                                      font("bold",19), CYAN), W/2, 430)
-    # mini-midnight banner
-    if ph["mini"] and mode not in ("midnight", "final10", "final60"):
-        label, big, dt = ph["mini"]
-        a = min(1, dt/1.2, max(0, (45-dt)/3))
-        paste_center(im, text_img(f"HAPPY NEW YEAR, {label}!", font("anton",46), PINK, (255,0,120)),
-                     W/2, 492, alpha=a)
-    elif mode not in ("final10", "final60"):
-        # next event line
-        if ph["nxt"]:
-            t_ev, label, _ = ph["nxt"]
-            paste_center(im, text_img(f"NEXT MIDNIGHT: {label}  in  {fmt((t_ev-now).total_seconds())}",
-                                      font("bold",31), CYAN), W/2, 492)
-        else:
-            paste_center(im, text_img("THE WHOLE WORLD IS IN 2027 NOW", font("bold",31), CYAN), W/2, 492)
-    # rotating prompt (last 10 min: special teaser)
+            draw_mixed_timer(im, fmt(rem), fmt(_prev), _p, 300, t_anim, size=158, cell_w=102, colon_w=46, cell_h=196)
+        for cx, lab in [(W/2-250,"H O U R S"), (W/2,"M I N U T E S"), (W/2+250,"S E C O N D S")]:
+            paste_center(im, text_img(lab, font("bold",20), (255,220,160)), cx, 402)
+    # NEXT celebration pill / mini banner
     if mode not in ("final10","final60"):
-        if 60 < rem <= 600:
-            mins = int(math.ceil(rem/60))
-            prompt_text = f"ONLY {mins} MIN TO MIDNIGHT SURPRISE!"
-            idx = 0
+        if ph["mini"] and mode != "midnight":
+            label, big, dt = ph["mini"]
+            a = min(1, dt/1.2, max(0, (45-dt)/3))
+            txt = f"HAPPY NEW YEAR, {label}"
+            _pill(d, W/2, 468, max(620, text_img(txt, font("bold",27), WHITE).width+70), 48, fill=(40,12,44,180), outline=(255,140,200,150))
+            paste_center(im, text_img(txt, font("bold",27), (255,205,230)), W/2, 468, alpha=a)
+        elif ph["nxt"]:
+            t_ev, label, _ = ph["nxt"]
+            txt = f"NEXT  •  {label}   {fmt((t_ev-now).total_seconds())}"
+            _pill(d, W/2, 468, max(640, text_img(txt, font("bold",26), WHITE).width+70), 48, outline=(80,225,255,110))
+            paste_center(im, text_img(txt, font("bold",26), (190,235,255)), W/2, 468)
         else:
-            idx = int(t_anim // 20) % len(PROMPTS)
-            prompt_text = PROMPTS[idx]
-        fade = min(1, (t_anim % 20)/0.6, (20 - t_anim % 20)/0.6)
-        d.rounded_rectangle([W/2-470, 528, W/2+470, 588], 30, fill=(30,10,44,185),
-                            outline=PINK+(220,), width=2)
-        paste_center(im, text_img(prompt_text,
-                                  font("bold",33), WHITE), W/2, 558, alpha=max(.15, fade))
-    # progress bar to midnight (22:30 start -> 00:00) / party (00:00->01:03)
+            _pill(d, W/2, 468, 560, 48, outline=(80,225,255,110))
+            paste_center(im, text_img("THE WHOLE WORLD IS IN 2027", font("bold",25), (190,235,255)), W/2, 468)
+        # clean prompt card
+        if 60 < rem <= 600:
+            prompt_text = f"ONLY {int(math.ceil(rem/60))} MIN TO THE MIDNIGHT SURPRISE"
+            fade = 1
+        else:
+            prompt_text = PROMPTS[int(t_anim // 20) % len(PROMPTS)]
+            fade = min(1, (t_anim % 20)/0.6, (20 - t_anim % 20)/0.6)
+        d.rounded_rectangle([W/2-430, 516, W/2+430, 574], 18, fill=(10,14,38,158), outline=(255,255,255,42), width=1)
+        paste_center(im, text_img(prompt_text, font("bold",28), WHITE), W/2, 545, alpha=max(.2, fade))
     if rem > 0: prog = max(0.0, 1 - rem / 5400)
     else: prog = min(1, -rem / 3780)
     if mode in ("final10","final60"):
-        if preview_label:
-            paste_center(im, text_img(preview_label, font("bold",22), (255,255,120)), W/2, H-16)
+        if preview_label: paste_center(im, text_img(preview_label, font("bold",20), (255,255,160)), W/2, H-16)
         return im.convert("RGB")
-    d.rounded_rectangle([90, 618, W-90, 632], 7, fill=(255,255,255,50))
-    d.rounded_rectangle([90, 618, 90 + (W-180)*max(0,min(1,prog)), 632], 7, fill=GOLD+(255,))
-    # ticker
-    tick = ("  •  HAPPY NEW YEAR 2027  •  LIVE FROM BANGLADESH  •  "
-            "WHERE ARE YOU WATCHING FROM?  •  TYPE YOUR COUNTRY  •  ")
-    tim = text_img(tick, font("bold",27), (200,215,255))
-    off = int(t_anim * 90) % tim.width
-    d.rectangle([0, 644, W, 694], fill=(5,6,20,225))
-    im.alpha_composite(tim, (-off, 652)); im.alpha_composite(tim, (tim.width-off, 652))
-    if preview_label:
-        paste_center(im, text_img(preview_label, font("bold",22), (255,255,120)), W/2, H-14)
+    # thin elegant progress
+    d.rounded_rectangle([120, 607, W-120, 610], 2, fill=(255,255,255,30))
+    d.rounded_rectangle([120, 607, 120 + (W-240)*max(0,min(1,prog)), 610], 2, fill=GOLD+(255,))
+    # clean ticker
+    tick = "HAPPY NEW YEAR 2027   •   LIVE FROM BANGLADESH   •   WHERE ARE YOU WATCHING FROM?   •   TYPE YOUR COUNTRY   •   "
+    tim = text_img(tick, font("bold",22), (175,195,230), pad=4)
+    off = int(t_anim * 70) % tim.width
+    d.rectangle([0, 640, W, 682], fill=(5,7,20,205))
+    d.line([0,640,W,640], fill=(255,200,87,70), width=1)
+    im.alpha_composite(tim, (-off, 646)); im.alpha_composite(tim, (tim.width-off, 646))
+    if preview_label: paste_center(im, text_img(preview_label, font("bold",20), (255,255,160)), W/2, H-14)
     return im.convert("RGB")
 
 # ---------- audio synthesis (original, generated) ----------
