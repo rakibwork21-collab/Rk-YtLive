@@ -1,0 +1,35 @@
+name: Game Live (real agar.io, private)
+
+on:
+  workflow_dispatch:
+    inputs:
+      duration_minutes:
+        description: 'How long to stream (minutes)'
+        required: true
+        default: '30'
+      game_url:
+        description: 'Real game website to play live'
+        required: true
+        default: 'https://agar.io'
+
+concurrency:
+  group: game-live
+  cancel-in-progress: false
+
+jobs:
+  stream:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install capture, voice and browser tools
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y ffmpeg xvfb espeak-ng fonts-dejavu-core
+          pip install playwright
+      - name: Play the real game live and stream to the PRIVATE event
+        env:
+          YT_STREAM_KEY_GAME: ${{ secrets.YT_STREAM_KEY_GAME }}
+          DURATION_MINUTES: ${{ inputs.duration_minutes }}
+          GAME_URL: ${{ inputs.game_url }}
+        run: python3 game_live.py
