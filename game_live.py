@@ -35,20 +35,20 @@ def load_game(page):
             resp=page.goto(url,wait_until='domcontentloaded',timeout=60000)
             print('goto',url,'status',resp.status if resp else None,'title',page.title(),flush=True)
             page.wait_for_timeout(5000); dismiss(page)
-            if visible(page,"input[placeholder*='Nick']") or visible(page,'#nick'):
+            if visible(page,"input[placeholder*='Nick']") or visible(page,'#nick') or visible(page,'#playButton'):
                 print('menu found at',url,flush=True); return True
         except Exception as e: print('goto failed',url,type(e).__name__,str(e)[:160],flush=True)
     print('menu NOT found, last title',page.title(),page.url,flush=True); return False
 def join_game(page):
     for attempt in range(6):
         dismiss(page)
-        if visible(page,"input[placeholder*='Nick']") or visible(page,'#nick'): break
+        if visible(page,"input[placeholder*='Nick']") or visible(page,'#nick') or visible(page,'#playButton'): break
         print('waiting for menu',attempt,flush=True); page.wait_for_timeout(3000)
     try:
         info=page.evaluate("""()=>Array.from(document.querySelectorAll('input,button')).slice(0,40).map(e=>[e.tagName,e.id,e.placeholder||'',(e.innerText||'').trim().slice(0,30),!!(e.offsetWidth||e.offsetHeight)])""")
         print('controls:',info,flush=True)
     except Exception as e: print('controls log failed',type(e).__name__,flush=True)
-    for sel in ["input[placeholder*='Nick']",'#nick',"input[type='text']"]:
+    for sel in ['#username',"input[placeholder*='Nick']",'#nick',"input[type='text']"]:
         try:
             if visible(page,sel): page.fill(sel,'Rakib',timeout=4000); print('nick filled via',sel,flush=True); break
         except Exception as e: print('nick try',sel,type(e).__name__,flush=True)
@@ -86,9 +86,9 @@ def main():
         page=ctx.new_page()
         load_game(page); join_game(page)
         ff=start_ffmpeg(voice); end=time.time()+DURATION; t0=time.time(); last=0
-        while time.time()<end and ff.poll() is None:
+        while time.time()<end:
             try:
-                t=time.time()-t0; ang=t*0.35+math.sin(t*0.13)*1.6
+                if ff.poll() is not None: print('ffmpeg died',ff.poll(),'restarting',flush=True); time.sleep(5); ff=start_ffmpeg(voice)                t=time.time()-t0; ang=t*0.35+math.sin(t*0.13)*1.6
                 page.mouse.move(640+math.cos(ang)*420,360+math.sin(ang)*260)
                 if random.random()<0.012: page.keyboard.press('Space')
                 if time.time()-last>25:
