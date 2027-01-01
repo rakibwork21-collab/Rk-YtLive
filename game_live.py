@@ -28,27 +28,27 @@ def visible(page,sel):
     except Exception: return False
 def load_game(page):
     urls=[]
-    for u in [GAME_URL,'https://www.agar.io','https://agar.io/#ffa','https://m.agar.io','https://agar.io']:
+    for u in [GAME_URL,'https://www.agar.io','https://agar.io/#ffa','https://gats.io','https://agar.io']:
         if u not in urls: urls.append(u)
     for url in urls:
         try:
             resp=page.goto(url,wait_until='domcontentloaded',timeout=60000)
             print('goto',url,'status',resp.status if resp else None,'title',page.title(),flush=True)
             page.wait_for_timeout(5000); dismiss(page)
-            if visible(page,"input[placeholder='Nick']") or visible(page,'#nick'):
+            if visible(page,"input[placeholder*='Nick']") or visible(page,'#nick'):
                 print('menu found at',url,flush=True); return True
         except Exception as e: print('goto failed',url,type(e).__name__,str(e)[:160],flush=True)
     print('menu NOT found, last title',page.title(),page.url,flush=True); return False
 def join_game(page):
     for attempt in range(6):
         dismiss(page)
-        if visible(page,"input[placeholder='Nick']") or visible(page,'#nick'): break
+        if visible(page,"input[placeholder*='Nick']") or visible(page,'#nick'): break
         print('waiting for menu',attempt,flush=True); page.wait_for_timeout(3000)
     try:
         info=page.evaluate("""()=>Array.from(document.querySelectorAll('input,button')).slice(0,40).map(e=>[e.tagName,e.id,e.placeholder||'',(e.innerText||'').trim().slice(0,30),!!(e.offsetWidth||e.offsetHeight)])""")
         print('controls:',info,flush=True)
     except Exception as e: print('controls log failed',type(e).__name__,flush=True)
-    for sel in ["input[placeholder='Nick']",'#nick',"input[type='text']"]:
+    for sel in ["input[placeholder*='Nick']",'#nick',"input[type='text']"]:
         try:
             if visible(page,sel): page.fill(sel,'Rakib',timeout=4000); print('nick filled via',sel,flush=True); break
         except Exception as e: print('nick try',sel,type(e).__name__,flush=True)
