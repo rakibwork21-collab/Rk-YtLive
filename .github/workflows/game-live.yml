@@ -29,7 +29,7 @@ jobs:
           pip install playwright
       - name: Play the real game live and stream to the PRIVATE event
         env:
-          YT_STREAM_KEY_GAME: ${{ secrets.YT_STREAM_KEY_GAME }}
+          YT_STREAM_KEY_GAME: ${{ secrets.YT_STREAM_KEY }}
           DURATION_MINUTES: ${{ inputs.duration_minutes }}
           GAME_URL: ${{ inputs.game_url }}
         run: python3 game_live.py
