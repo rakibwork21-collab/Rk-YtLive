@@ -88,7 +88,7 @@ def main():
         ff=start_ffmpeg(voice); end=time.time()+DURATION; t0=time.time(); last=0
         while time.time()<end:
             try:
-                if ff.poll() is not None: print('ffmpeg died',ff.poll(),'restarting',flush=True); time.sleep(5); ff=start_ffmpeg(voice)                t=time.time()-t0; ang=t*0.35+math.sin(t*0.13)*1.6
+                ff=ff if ff.poll() is None else start_ffmpeg(voice); t=time.time()-t0; ang=t*0.35+math.sin(t*0.13)*1.6
                 page.mouse.move(640+math.cos(ang)*420,360+math.sin(ang)*260)
                 if random.random()<0.012: page.keyboard.press('Space')
                 if time.time()-last>25:
