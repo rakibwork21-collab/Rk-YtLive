@@ -1,6 +1,5 @@
-"""Real agar.io gameplay -> YouTube RTMP. All Playwright sync calls stay
-on the main thread (fix for 'Cannot switch to a different thread');
-ffmpeg is a subprocess while main thread steers. Key never printed."""
+"""Real agar.io gameplay -> YouTube RTMP. Playwright sync calls stay on
+main thread; ffmpeg subprocess while main steers. Key never printed."""
 import math, os, random, subprocess, sys, threading, time
 KEY=os.environ.get('YT_STREAM_KEY_GAME','').strip()
 DURATION=int(os.environ.get('DURATION_MINUTES','30'))*60
@@ -27,8 +26,21 @@ def dismiss(page):
 def visible(page,sel):
     try: return page.locator(sel).first.is_visible(timeout=800)
     except Exception: return False
+def load_game(page):
+    urls=[]
+    for u in [GAME_URL,'https://www.agar.io','https://agar.io/#ffa','https://m.agar.io','https://agar.io']:
+        if u not in urls: urls.append(u)
+    for url in urls:
+        try:
+            resp=page.goto(url,wait_until='domcontentloaded',timeout=60000)
+            print('goto',url,'status',resp.status if resp else None,'title',page.title(),flush=True)
+            page.wait_for_timeout(5000); dismiss(page)
+            if visible(page,"input[placeholder='Nick']") or visible(page,'#nick'):
+                print('menu found at',url,flush=True); return True
+        except Exception as e: print('goto failed',url,type(e).__name__,str(e)[:160],flush=True)
+    print('menu NOT found, last title',page.title(),page.url,flush=True); return False
 def join_game(page):
-    for attempt in range(8):
+    for attempt in range(6):
         dismiss(page)
         if visible(page,"input[placeholder='Nick']") or visible(page,'#nick'): break
         print('waiting for menu',attempt,flush=True); page.wait_for_timeout(3000)
@@ -40,8 +52,7 @@ def join_game(page):
         try:
             if visible(page,sel): page.fill(sel,'Rakib',timeout=4000); print('nick filled via',sel,flush=True); break
         except Exception as e: print('nick try',sel,type(e).__name__,flush=True)
-    dismiss(page)
-    clicked=False
+    dismiss(page); clicked=False
     for sel in ["button:text-is('Play')",'#play-btn',"button:has-text('Play')"]:
         try:
             if visible(page,sel): page.locator(sel).first.click(timeout=6000); print('play clicked via',sel,flush=True); clicked=True; break
@@ -68,14 +79,12 @@ def main():
     voice=make_voice(); stop=threading.Event(); threading.Thread(target=caption_loop,args=(stop,),daemon=True).start()
     from playwright.sync_api import sync_playwright
     with sync_playwright() as pw:
-        args=['--no-sandbox','--window-size=1280,720','--window-position=0,0','--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required']
+        args=['--no-sandbox','--window-size=1280,720','--window-position=0,0','--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required','--disable-blink-features=AutomationControlled']
         try: browser=pw.chromium.launch(headless=False,channel='chrome',args=args)
         except Exception as e: print('chrome channel failed',type(e).__name__,flush=True); browser=pw.chromium.launch(headless=False,args=args)
-        page=browser.new_page(viewport={'width':1280,'height':720})
-        for attempt in range(3):
-            try: page.goto(GAME_URL,wait_until='domcontentloaded',timeout=60000); break
-            except Exception as e: print('goto failed',attempt,type(e).__name__,flush=True); page.wait_for_timeout(3000)
-        print('loaded:',page.title(),page.url,flush=True); page.wait_for_timeout(6000); join_game(page)
+        ctx=browser.new_context(viewport={'width':1280,'height':720},user_agent='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',locale='en-US',timezone_id='Asia/Dhaka',extra_http_headers={'Accept-Language':'en-US,en;q=0.9'})
+        page=ctx.new_page()
+        load_game(page); join_game(page)
         ff=start_ffmpeg(voice); end=time.time()+DURATION; t0=time.time(); last=0
         while time.time()<end and ff.poll() is None:
             try:
@@ -88,7 +97,7 @@ def main():
                 page.wait_for_timeout(400)
             except Exception as e:
                 print('steering error',type(e).__name__,str(e)[:160],flush=True); time.sleep(2)
-                try: page.goto(GAME_URL,wait_until='domcontentloaded',timeout=60000); page.wait_for_timeout(5000); join_game(page)
+                try: load_game(page); join_game(page)
                 except Exception as e2: print('recovery failed',type(e2).__name__,flush=True); time.sleep(5)
         print('stream loop ended, ffmpeg rc:',ff.poll(),flush=True)
         if ff.poll() is None:
